@@ -63,6 +63,8 @@ namespace SimManagementLib.SimThingClass
                 slot.storedThingId = stored.thingIDNumber;
                 slot.pendingSourceThingId = -1;
                 slot.pendingSourceLabel = "";
+                slot.pendingSource = null;
+                slot.automaticallyAssigned = false;
                 slot.reservedCustomerId = -1;
                 slot.price = Mathf.Max(1f, slot.price > 0f ? slot.price : stored.MarketValue);
             }

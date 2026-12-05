@@ -7,6 +7,13 @@ namespace SimManagementLib.SimMapComp
     //补货租约接口模块，职责是在 Job 预预约、完成和中断阶段维护唯一在途占用。
     public partial class MapComponent_RestockTaskQueue
     {
+        //自动补货调整槽位时保留已派给搬运者的精确任务。
+        internal bool IsUniqueRestockInProgress(Building_UniqueGoodsContainer storage, Pojo.UniqueGoodsSlotData slot)
+        {
+            EnsureRuntimeInitialized();
+            return leases.HasLease(RestockTaskKey.ForUnique(storage.thingIDNumber, slot.index, slot.pendingSourceThingId));
+        }
+
         //为普通补货 Job 幂等取得在途租约。
         public bool TryAcquireBulkLease(
             Pawn pawn,

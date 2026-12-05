@@ -39,6 +39,10 @@ namespace SimManagementLib.SimThingComp
         internal GoodsItemData Rule(ThingDef def) => rules.TryGetValue(def, out var data) ? data : null;
         internal bool OnSale(ThingDef def) => SalesProps.AllowsListing(def) && (Rule(def)?.enabled ?? true);
 
+        //单柜与全店批量定价均按品种基础市价换算到整银。
+        internal static float PriceAtMultiplier(ThingDef def, float multiplier) =>
+            UnityEngine.Mathf.Max(1f, UnityEngine.Mathf.Round(def.BaseMarketValue * multiplier));
+
         //目标量只触发店员补货，不限制宿主正常入库。
         public int GetTargetCount(ThingDef def) => AllowsCustomerSelfPurchase && OnSale(def) && AllowsDef(def) ? Rule(def)?.count ?? 0 : 0;
         public int GetRestockThreshold(ThingDef def) => Rule(def)?.EffectiveRestockThreshold ?? 0;

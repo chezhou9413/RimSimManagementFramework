@@ -85,7 +85,8 @@
   <RSMF.StorageSales.Picker.Empty>当前筛选条件下没有可添加的品种。</RSMF.StorageSales.Picker.Empty>
   <RSMF.StorageSales.RestockNow>立即补货</RSMF.StorageSales.RestockNow>
   <RSMF.StorageSales.RestockNowTip>按已保存的补货目标立即触发一次补货周期。</RSMF.StorageSales.RestockNowTip>
-  <RSMF.StorageSales.RestockTriggered>已为 {count} 种目标商品触发补货。</RSMF.StorageSales.RestockTriggered>
+  <RSMF.StorageSales.RestockUnsavedTip>当前有未保存修改，此操作只按上次保存的目标补货。</RSMF.StorageSales.RestockUnsavedTip>
+  <RSMF.StorageSales.RestockTriggered>已为 {count} 种缺货商品提交补货请求。</RSMF.StorageSales.RestockTriggered>
   <RSMF.StorageSales.CopyDone>已复制 {count} 条货柜销售规则。</RSMF.StorageSales.CopyDone>
   <RSMF.StorageSales.PasteDone>已粘贴 {applied} 条规则，保存后生效。</RSMF.StorageSales.PasteDone>
   <RSMF.StorageSales.PastePartial>已粘贴 {applied} 条规则，另有 {skipped} 条因当前货柜不支持而跳过。</RSMF.StorageSales.PastePartial>

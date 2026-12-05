@@ -54,6 +54,7 @@ namespace SimManagementLib.SimDialog
 
         private readonly List<ShopUiPageDef> uiPages = new List<ShopUiPageDef>();
         private readonly ShopManagerUiContext uiContext = new ShopManagerUiContext();
+        private uint pageRefreshVersion;
         private string curPageDefName = PageOverview;
         private Zone_Shop shopZone;
         private ComboData curCombo;
@@ -230,10 +231,11 @@ namespace SimManagementLib.SimDialog
         //低频刷新设施可见性；游戏暂停时也能响应新增页面和外部刷新请求。
         private void EnsureUiPages()
         {
-            bool refresh = SimShopUiApi.ConsumeRefreshRequest() || uiContext.RefreshRequested;
+            bool refresh = pageRefreshVersion != SimShopUiApi.RefreshVersion || uiContext.RefreshRequested;
             long now = System.Environment.TickCount64;
             if (!refresh && now < nextPageVisibilityCheck) return;
             nextPageVisibilityCheck = now + 1000;
+            pageRefreshVersion = SimShopUiApi.RefreshVersion;
             uiContext.ClearRefreshRequest();
             uiContext.Window = this;
             RefreshServiceProviders();

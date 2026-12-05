@@ -9,6 +9,8 @@ namespace SimManagementLib.Pojo
         public int storedThingId = -1;
         public int pendingSourceThingId = -1;
         public string pendingSourceLabel = "";
+        internal Thing pendingSource;
+        internal bool automaticallyAssigned;
         public float price;
         public int reservedCustomerId = -1;
 
@@ -16,6 +18,7 @@ namespace SimManagementLib.Pojo
         public bool HasPendingSource => pendingSourceThingId >= 0;
         public bool IsReservedByCustomer => reservedCustomerId >= 0;
         public bool IsOccupied => HasStoredThing || HasPendingSource || IsReservedByCustomer;
+        internal int ItemId => HasPendingSource ? pendingSourceThingId : storedThingId;
 
         //清空槽位，职责是移除库存、来源、价格和顾客预约状态。
         public void Clear()
@@ -23,6 +26,8 @@ namespace SimManagementLib.Pojo
             storedThingId = -1;
             pendingSourceThingId = -1;
             pendingSourceLabel = "";
+            pendingSource = null;
+            automaticallyAssigned = false;
             price = 0f;
             reservedCustomerId = -1;
         }
@@ -34,6 +39,12 @@ namespace SimManagementLib.Pojo
             Scribe_Values.Look(ref storedThingId, "storedThingId", -1);
             Scribe_Values.Look(ref pendingSourceThingId, "pendingSourceThingId", -1);
             Scribe_Values.Look(ref pendingSourceLabel, "pendingSourceLabel", "");
+            if (HasPendingSource)
+            {
+                if (Scribe.mode == LoadSaveMode.Saving && pendingSource?.Destroyed == true) pendingSource = null;
+                Scribe_References.Look(ref pendingSource, "pendingSource");
+            }
+            Scribe_Values.Look(ref automaticallyAssigned, "automaticallyAssigned");
             Scribe_Values.Look(ref price, "price", 0f);
             Scribe_Values.Look(ref reservedCustomerId, "reservedCustomerId", -1);
         }

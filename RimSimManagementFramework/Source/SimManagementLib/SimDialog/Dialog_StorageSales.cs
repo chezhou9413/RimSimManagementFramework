@@ -340,8 +340,10 @@ namespace SimManagementLib.SimDialog
             bool canRestock = sales.AllowsCustomerSelfPurchase && sales.RestockDefs.Any();
             Rect restockRect = new Rect(lx, by, restockW, h);
             if (ShopUiVisualUtility.DrawSecondaryButton(restockRect, restockLabel, canRestock))
-                TriggerSavedRestock();
-            TooltipHandler.TipRegion(restockRect, SimTranslation.T("RSMF.StorageSales.RestockNowTip"));
+                SimShopUiApi.RequestSavedRestock(sales);
+            string restockTip = SimTranslation.T("RSMF.StorageSales.RestockNowTip");
+            if (dirty) restockTip += "\n" + SimTranslation.T("RSMF.StorageSales.RestockUnsavedTip");
+            TooltipHandler.TipRegion(restockRect, restockTip);
             lx += restockW + 10f;
 
             Rect saveRect = new Rect(rect.xMax - saveW, by, saveW, h);

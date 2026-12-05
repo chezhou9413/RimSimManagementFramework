@@ -61,6 +61,34 @@ namespace SimManagementLib.SimMapComp
             configurationIndex.ObserveInventory(storage);
         }
 
+        //按已保存的目标主动补货，库存、在途和容量已经覆盖的品种无需再提交。
+        internal int ActivateSavedRestockTargets(IShopStorage storage, out bool hasTargets, out bool capacityBlocked)
+        {
+            hasTargets = false;
+            capacityBlocked = false;
+            if (!IsValidStorage(storage) || storage is Building_UniqueGoodsContainer)
+                return 0;
+            EnsureRuntimeInitialized();
+            int storageId = storage.Host.thingIDNumber;
+            var items = configurationIndex.GetItems(storageId);
+            hasTargets = items.Count > 0;
+            int requested = 0;
+            foreach (var item in items)
+            {
+                int stored = storage.CountStored(item.ThingDef);
+                int available = CalculateBulkAvailable(storage, item.ThingDef, item.TargetCount, stored);
+                if (available <= 0)
+                {
+                    if (item.TargetCount - stored > leases.CountPending(storageId, item.ThingDef))
+                        capacityBlocked = true;
+                    continue;
+                }
+                ActivateRestockCycle(storage, item.ThingDef);
+                requested++;
+            }
+            return requested;
+        }
+
         //确保普通商品在满足阈值或已启动周期时拥有可靠请求。
         private void EnsureBulkRequest(IShopStorage storage, ThingDef thingDef, string reason)
         {
@@ -105,6 +133,7 @@ namespace SimManagementLib.SimMapComp
                 if (slot == null || !slot.HasPendingSource)
                     continue;
                 RestockTaskKey key = RestockTaskKey.ForUnique(storage.thingIDNumber, i, slot.pendingSourceThingId);
+                if (slot.pendingSource?.Destroyed == false) sourceResolver.RememberExactThing(slot.pendingSource);
                 tmpUniqueKeys.Add(key);
                 EnsureUniqueRequest(storage, i, slot.pendingSourceThingId, reason);
             }
@@ -233,7 +262,10 @@ namespace SimManagementLib.SimMapComp
                 assignedUniqueSourceCounts.TryGetValue(key.SourceThingId, out int assignedCount);
                 int next = assignedCount - 1;
                 if (next <= 0)
+                {
                     assignedUniqueSourceCounts.Remove(key.SourceThingId);
+                    sourceResolver.ForgetExactThing(key.SourceThingId);
+                }
                 else
                     assignedUniqueSourceCounts[key.SourceThingId] = next;
             }

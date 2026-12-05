@@ -17,14 +17,7 @@ namespace RimSimRestaurantExtension.Tool
         public static Thing FindOrderCounter(Zone_Shop shop)
         {
             if (shop?.Map == null || DefOfRefs.RSR_RestaurantOrderCounter == null) return null;
-            foreach (IntVec3 cell in shop.Cells)
-            {
-                Thing counter = cell.GetThingList(shop.Map)
-                    .FirstOrDefault(thing => thing != null && !thing.Destroyed
-                        && thing.def == DefOfRefs.RSR_RestaurantOrderCounter);
-                if (counter != null) return counter;
-            }
-            return null;
+            return shop.ThingsInShop.FirstOrDefault(thing => thing.def == DefOfRefs.RSR_RestaurantOrderCounter);
         }
 
         //构造菜单制作预览，职责是让动作可用性和最终落单使用相同餐品、份数与整单食材。

@@ -77,32 +77,17 @@ namespace SimManagementLib.SimZone
             GetCachedValidShopNow(out string message);
             return message;
         }
-        //实时扫描区域内设施和室内状态，计算商店是否可以营业。
+        //按商店区内的经营设施判断是否具备营业条件。
         private bool ComputeValidShopNow(out string message)
         {
             RepairFacilityCoverageIfNeeded();
-            return CheckShopFacilities(out message, out _);
-        }
-
-        //只读取营业设施条件，并指出问题格，供警报定位使用。
-        internal bool CheckShopFacilities(out string message, out IntVec3 problemCell)
-        {
-            problemCell = IntVec3.Invalid;
             if (Map == null || Cells == null || Cells.Count == 0)
             {
                 message = SimTranslation.T("RSMF.Zone.Validation.Empty");
                 return false;
             }
 
-            ReadShopFacilityConditions(out bool hasSalesFacility, out bool hasCashRegister, out IntVec3 firstOutdoorCell);
-            problemCell = Cells[0];
-            if (firstOutdoorCell.IsValid)
-            {
-                problemCell = firstOutdoorCell;
-                message = SimTranslation.T("RSMF.Zone.Validation.OutdoorCells");
-                return false;
-            }
-
+            ReadShopFacilityConditions(out bool hasSalesFacility, out bool hasCashRegister);
             if (!hasSalesFacility)
             {
                 message = SimTranslation.T("RSMF.Zone.Validation.MissingStorageOrService");
@@ -119,23 +104,17 @@ namespace SimManagementLib.SimZone
             return true;
         }
 
-        //一次读取所有独立设施条件，让警报同时显示多项缺失而不修改区划。
-        internal void ReadShopFacilityConditions(out bool hasSalesFacility, out bool hasCashRegister, out IntVec3 firstOutdoorCell)
+        //营业校验与警报共用本店的收银台、货柜和服务设施判定。
+        internal void ReadShopFacilityConditions(out bool hasSalesFacility, out bool hasCashRegister)
         {
             hasSalesFacility = false;
             hasCashRegister = false;
-            firstOutdoorCell = IntVec3.Invalid;
-            foreach (IntVec3 cell in Cells)
+            foreach (Thing thing in ThingsInShop)
             {
-                Room room = cell.GetRoom(Map);
-                bool indoors = Map.roofGrid.Roofed(cell) || (room != null && !room.PsychologicallyOutdoors);
-                if (!indoors && !firstOutdoorCell.IsValid)
-                    firstOutdoorCell = cell;
-                foreach (Thing thing in Map.thingGrid.ThingsListAt(cell))
-                {
-                    if (ShopStorage.IsFacility(thing) || ShopServiceUtility.HasEnabledService(thing)) hasSalesFacility = true;
-                    if (thing is Building_CashRegister) hasCashRegister = true;
-                }
+                if (thing is Building_CashRegister) hasCashRegister = true;
+                if (!hasSalesFacility)
+                    hasSalesFacility = ShopStorage.IsFacility(thing) || ShopServiceUtility.HasEnabledService(thing);
+                if (hasCashRegister && hasSalesFacility) return;
             }
             if (!hasSalesFacility)
                 hasSalesFacility = CustomerActionAttractionUtility.HasAvailableProvider(this);
@@ -229,7 +208,17 @@ namespace SimManagementLib.SimZone
 
             if (!hasMissingCell) return false;
             if (hasShopCell) return true;
-            if (CountAdjacentShopCells(rect) >= GetRequiredAdjacentShopCells(rect)) return true;
+
+            //夹在两个摊区之间的未划区设施由玩家指定归属。
+            int adjacent = 0;
+            foreach (IntVec3 cell in rect.ExpandedBy(1).EdgeCells)
+            {
+                if (!cell.InBounds(Map)) continue;
+                Zone zone = Map.zoneManager.ZoneAt(cell);
+                if (zone == this) adjacent++;
+                else if (zone is Zone_Shop) return false;
+            }
+            if (adjacent >= GetRequiredAdjacentShopCells(rect)) return true;
 
             Room facilityRoom = thing.Position.GetRoom(Map);
             return facilityRoom != null && IsEnclosedInSameRoom(rect, facilityRoom);
@@ -252,26 +241,6 @@ namespace SimManagementLib.SimZone
                 }
             }
             return sameRoomShop >= 2;
-        }
-        //统计设施占用矩形周围紧邻的商店格数量，用于区分内部洞和区域外设施。
-        private int CountAdjacentShopCells(CellRect rect)
-        {
-            int count = 0;
-            for (int z = rect.minZ - 1; z <= rect.maxZ + 1; z++)
-            {
-                for (int x = rect.minX - 1; x <= rect.maxX + 1; x++)
-                {
-                    bool insideRect = x >= rect.minX && x <= rect.maxX && z >= rect.minZ && z <= rect.maxZ;
-                    if (insideRect) continue;
-
-                    IntVec3 cell = new IntVec3(x, 0, z);
-                    if (!cell.InBounds(Map)) continue;
-                    if (Map.zoneManager.ZoneAt(cell) == this)
-                        count++;
-                }
-            }
-
-            return count;
         }
         //根据设施占用面积返回自动修复所需的最小邻接商店格数量。
         private static int GetRequiredAdjacentShopCells(CellRect rect)

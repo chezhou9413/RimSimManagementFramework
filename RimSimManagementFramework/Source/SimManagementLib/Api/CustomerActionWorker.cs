@@ -250,37 +250,21 @@ namespace SimManagementLib.Api
             if (def.requiredThingDefs.NullOrEmpty() && def.requiredThingClasses.NullOrEmpty()) return true;
             if (shop?.Map == null) return false;
 
-            foreach (IntVec3 cell in shop.Cells)
-            {
-                List<Thing> things = shop.Map.thingGrid.ThingsListAt(cell);
-                for (int i = 0; i < things.Count; i++)
-                {
-                    Thing thing = things[i];
-                    if (thing == null || thing.Destroyed) continue;
-                    if (!def.requiredThingDefs.NullOrEmpty() && def.requiredThingDefs.Contains(thing.def)) return true;
-                    if (!def.requiredThingClasses.NullOrEmpty() && def.requiredThingClasses.Any(type => type != null && type.IsInstanceOfType(thing))) return true;
-                }
-            }
-
-            return false;
+            return shop.ThingsInShop.Any(MatchesRequiredThing);
         }
 
         //查找动作默认目标建筑，负责为简单动作订单填充可追踪目标。
         protected virtual Thing FindDefaultTargetThing(Zone_Shop shop)
         {
             if (shop?.Map == null) return null;
-            foreach (IntVec3 cell in shop.Cells)
-            {
-                List<Thing> things = shop.Map.thingGrid.ThingsListAt(cell);
-                for (int i = 0; i < things.Count; i++)
-                {
-                    Thing thing = things[i];
-                    if (thing == null || thing.Destroyed) continue;
-                    if (!def.requiredThingDefs.NullOrEmpty() && def.requiredThingDefs.Contains(thing.def)) return thing;
-                    if (!def.requiredThingClasses.NullOrEmpty() && def.requiredThingClasses.Any(type => type != null && type.IsInstanceOfType(thing))) return thing;
-                }
-            }
-            return null;
+            return shop.ThingsInShop.FirstOrDefault(MatchesRequiredThing);
+        }
+
+        //按动作定义的设施名单或类型匹配本店物品。
+        private bool MatchesRequiredThing(Thing thing)
+        {
+            return def.requiredThingDefs?.Contains(thing.def) == true
+                || def.requiredThingClasses?.Any(type => type != null && type.IsInstanceOfType(thing)) == true;
         }
     }
 }

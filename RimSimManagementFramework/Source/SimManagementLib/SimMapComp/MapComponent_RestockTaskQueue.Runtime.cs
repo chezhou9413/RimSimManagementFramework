@@ -81,12 +81,13 @@ namespace SimManagementLib.SimMapComp
                 return;
             Building_UniqueGoodsContainer uniqueStorage = job.GetTarget(TargetIndex.B).Thing as Building_UniqueGoodsContainer;
             Thing source = job.GetTarget(TargetIndex.A).Thing ?? pawn?.carryTracker?.CarriedThing;
-            if (!IsValidStorage(uniqueStorage)
-                || source == null
-                || !uniqueStorage.TryGetPendingSlotIndex(source.thingIDNumber, out int slotIndex))
+            //搬起堆叠中的单件后原版会替换目标 A，槽位仍以原始来源编号为准。
+            int sourceId = job == pawn.CurJob && pawn.jobs.curDriver is SimAI.JobDriver_RestockUniqueGoodsContainer driver && driver.AssignedSourceId >= 0
+                ? driver.AssignedSourceId : source?.thingIDNumber ?? -1;
+            if (!IsValidStorage(uniqueStorage) || sourceId < 0 || !uniqueStorage.TryGetPendingSlotIndex(sourceId, out int slotIndex))
                 return;
-            sourceResolver.RememberExactThing(source);
-            RestockTaskKey keyUnique = RestockTaskKey.ForUnique(uniqueStorage.thingIDNumber, slotIndex, source.thingIDNumber);
+            if (source?.thingIDNumber == sourceId) sourceResolver.RememberExactThing(source);
+            RestockTaskKey keyUnique = RestockTaskKey.ForUnique(uniqueStorage.thingIDNumber, slotIndex, sourceId);
             leases.TryAcquire(pawn, job, keyUnique, 1, leases.HasLease(keyUnique) ? 0 : 1, out _);
         }
 
@@ -138,6 +139,7 @@ namespace SimManagementLib.SimMapComp
                 if (!IsValidStorage(storage))
                     continue;
                 if (storage is SimThingComp.ThingComp_StorageSales sales) sales.PollHostStock();
+                if (storage is Building_UniqueGoodsContainer unique) unique.UpdateAutomaticStock(this);
                 if (!configurationIndex.HasUnobservedInventoryChange(storage))
                     continue;
 

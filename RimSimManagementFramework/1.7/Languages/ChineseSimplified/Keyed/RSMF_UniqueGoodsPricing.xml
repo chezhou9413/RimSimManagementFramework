@@ -4,7 +4,11 @@
   <RSMF.UniqueGoods.Sort.Descending>降序 ↓</RSMF.UniqueGoods.Sort.Descending>
   <RSMF.UniqueGoods.Pricing.Multiplier>市价 ×</RSMF.UniqueGoods.Pricing.Multiplier>
   <RSMF.UniqueGoods.Pricing.Apply>批量定价</RSMF.UniqueGoods.Pricing.Apply>
-  <RSMF.UniqueGoods.Pricing.Help>按实际市价 × 倍率，为本柜所有未被顾客预订的现货和待补货商品设置售价，不受当前分页影响。实际市价已经包含品质、材质和耐久影响，不再额外乘品质系数。缺失来源的商品会跳过。修改立即生效。</RSMF.UniqueGoods.Pricing.Help>
+  <RSMF.UniqueGoods.Pricing.Help>按实物市价乘倍率更新全柜现货、待补货商品及以后新上架商品的标价。当前商品已由顾客预订或货源无法定位时会跳过。</RSMF.UniqueGoods.Pricing.Help>
   <RSMF.UniqueGoods.Pricing.Invalid>定价结果超出有效数值范围，请降低倍率。</RSMF.UniqueGoods.Pricing.Invalid>
   <RSMF.UniqueGoods.Pricing.Applied>已为 {count} 件商品按实际市价设置售价。</RSMF.UniqueGoods.Pricing.Applied>
+  <RSMF.UniqueGoods.Pricing.AppliedWithMultiplier>已按实际市价 × {multiplier} 更新 {count} 件商品售价，并同步保存为新货倍率。</RSMF.UniqueGoods.Pricing.AppliedWithMultiplier>
+  <RSMF.UniqueGoods.Pricing.SavedMultiplierOnly>当前无待改价商品，已将新上架商品倍率保存为 × {multiplier}。</RSMF.UniqueGoods.Pricing.SavedMultiplierOnly>
+  <RSMF.UniqueGoods.Status.PendingAuto>等待补货（自动规则）</RSMF.UniqueGoods.Status.PendingAuto>
+  <RSMF.UniqueGoods.ClearedAutoSkipped>已下架该商品；本柜自动上架将跳过它，如需再售可手动点击 + 上架。</RSMF.UniqueGoods.ClearedAutoSkipped>
 </LanguageData>

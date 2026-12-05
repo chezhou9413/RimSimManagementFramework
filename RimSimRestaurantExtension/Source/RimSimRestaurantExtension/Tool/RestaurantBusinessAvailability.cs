@@ -5,7 +5,6 @@ using RimSimRestaurantExtension.Buildings;
 using RimSimRestaurantExtension.GameComp;
 using RimSimRestaurantExtension.Models;
 using SimManagementLib.Api;
-using SimManagementLib.SimThingClass;
 using SimManagementLib.SimZone;
 using Verse;
 using Verse.AI;
@@ -86,8 +85,7 @@ namespace RimSimRestaurantExtension.Tool
             if (settings?.enabled != true) return SimTranslation.T("RSR.Issue.RestaurantDisabled");
             if (!(RestaurantOrderCreationUtility.FindOrderCounter(shop) is Building_RestaurantPass))
                 return SimTranslation.T("RSR.Issue.NoPass");
-            var registers = shop.Cells.SelectMany(cell => cell.GetThingList(shop.Map))
-                .OfType<Building_CashRegister>().Distinct().ToList();
+            var registers = ShopDataUtility.GetCashRegisterSnapshotInZone(shop);
             if (registers.Count == 0) return SimTranslation.T("RSR.Issue.NoRegister");
             if (!ignoreCashier && !registers.Any(register => register.IsManned)) return SimTranslation.T("RSR.Issue.NoCashier");
             if (Conveyor.Dining.ConveyorDiningAvailability.HasOffer(shop)) return "";
@@ -129,8 +127,7 @@ namespace RimSimRestaurantExtension.Tool
                 reason = SimTranslation.T("RSR.Issue.CustomerCannotDine");
                 return false;
             }
-            bool checkout = shop.Cells.SelectMany(cell => cell.GetThingList(shop.Map))
-                .OfType<Building_CashRegister>().Distinct()
+            bool checkout = ShopDataUtility.GetCashRegisterSnapshotInZone(shop)
                 .Any(register => register.IsManned && customer.CanReach(register, PathEndMode.Touch, Danger.Some));
             if (!checkout)
             {

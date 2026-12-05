@@ -13,7 +13,7 @@ using Verse.AI;
 
 namespace RimSimRestaurantExtension.Buildings
 {
-    //保存餐厅专用库存，职责是隔离零售、限制后厨补货并承载冷藏和商品规则。
+    //保存餐厅冷藏食材和配送现货，按本柜目标从殖民地仓储补货。
     public sealed class Building_RestaurantStorage : Building_SimContainer
     {
         public List<RestaurantStockRule> saleRules = new List<RestaurantStockRule>();
@@ -39,8 +39,7 @@ namespace RimSimRestaurantExtension.Buildings
         }
         public override LocalTargetInfo InventoryInteractionTarget => Settings.wallMounted ? (LocalTargetInfo)Position : this;
         public override PathEndMode InventoryInteractionEndMode => Settings.wallMounted ? PathEndMode.OnCell : PathEndMode.Touch;
-        public override string RestockSourceIssue => Shop == null ? SimTranslation.T("RSR.Issue.CabinetOutsideShop")
-            : IsRefrigerator || RestaurantKitchenStorage.Cells(Shop).Any() ? "" : SimTranslation.T("RSR.Issue.NoKitchenShelves");
+        public override string RestockSourceIssue => Shop == null ? SimTranslation.T("RSR.Issue.CabinetOutsideShop") : "";
 
         //判断物品是否属于建筑配置并被玩家允许。
         public override bool AllowsInventoryItem(ThingDef item)
@@ -48,11 +47,10 @@ namespace RimSimRestaurantExtension.Buildings
             return Product(item) != null && Goods.FindItemData(item)?.enabled == true;
         }
 
-        //冰箱从殖民地仓储补货，销售柜仍从本店储存架取得商品。
+        //店内冰箱和配送柜共用本地图的仓储货源，派工与取货时均复核。
         public override bool AllowsRestockSource(Thing source)
         {
-            return IsRefrigerator ? RestaurantColonyStorage.Contains(Map, source)
-                : RestaurantKitchenStorage.Contains(Shop, source);
+            return RestaurantColonyStorage.Contains(Map, source) && Shop != null;
         }
 
         //查找商品默认规则，职责是按建筑 XML 配置顺序解析重叠商品范围。
@@ -106,12 +104,13 @@ namespace RimSimRestaurantExtension.Buildings
         //创建独立草稿窗口，职责是集中管理库存和上架规则。
         protected override Window CreateManagementWindow() => new UI.Dialog_RestaurantStorage(this);
 
-        //显示用途、供电和后厨配置阻塞原因。
+        //显示货柜用途、供电状态和所属商店提示。
         protected override string BuildContainerInspectString(string baseStr)
         {
+            string sourceIssue = RestockSourceIssue;
             return base.BuildContainerInspectString(baseStr) + "\n"
                 + (IsRefrigerator ? IsCooling ? SimTranslation.T("RSR.Building.Refrigerated") : SimTranslation.T("RSR.Building.RefrigeratorUnpowered") : SimTranslation.T("RSR.Building.DeliveryStock"))
-                + (RestockSourceIssue.NullOrEmpty() ? "" : "\n" + RestockSourceIssue);
+                + (sourceIssue.NullOrEmpty() ? "" : "\n" + sourceIssue);
         }
     }
 }

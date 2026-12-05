@@ -105,6 +105,11 @@ namespace SimManagementLib.SimDialog
                 });
             }
 
+            items.Add(new ShopUiNavigationItem
+            {
+                id = "RSMF.ShopShelves", label = SimTranslation.T("RSMF.Gizmo.ContainerManagement.Label") + " ↗", order = 150,
+                activate = _ => Find.WindowStack.Add(new Dialog_ShopShelves(shopZone))
+            });
             ShopUiPageDef firstService = GetServicePages().FirstOrDefault();
             if (firstService != null)
                 items.Add(new ShopUiNavigationItem {

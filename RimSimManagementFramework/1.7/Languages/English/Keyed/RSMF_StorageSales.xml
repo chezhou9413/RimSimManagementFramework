@@ -85,7 +85,8 @@
   <RSMF.StorageSales.Picker.Empty>No addable items match the current filter.</RSMF.StorageSales.Picker.Empty>
   <RSMF.StorageSales.RestockNow>Restock now</RSMF.StorageSales.RestockNow>
   <RSMF.StorageSales.RestockNowTip>Immediately trigger a restock cycle for all saved targets.</RSMF.StorageSales.RestockNowTip>
-  <RSMF.StorageSales.RestockTriggered>Triggered restocking for {count} target item(s).</RSMF.StorageSales.RestockTriggered>
+  <RSMF.StorageSales.RestockUnsavedTip>You have unsaved changes; this only restocks previously saved targets.</RSMF.StorageSales.RestockUnsavedTip>
+  <RSMF.StorageSales.RestockTriggered>Requested restocking for {count} item type(s) below target.</RSMF.StorageSales.RestockTriggered>
   <RSMF.StorageSales.CopyDone>Copied {count} storage sales rule(s).</RSMF.StorageSales.CopyDone>
   <RSMF.StorageSales.PasteDone>Pasted {applied} rule(s). Save to apply.</RSMF.StorageSales.PasteDone>
   <RSMF.StorageSales.PastePartial>Pasted {applied} rule(s); skipped {skipped} unsupported by this storage.</RSMF.StorageSales.PastePartial>

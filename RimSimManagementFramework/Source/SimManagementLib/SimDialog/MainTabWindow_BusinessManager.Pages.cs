@@ -123,7 +123,10 @@ namespace SimManagementLib.SimDialog
                 by += btnH + 6f;
                 if (SimUiStyle.DrawSecondaryButton(new Rect(bx, by, btnW, btnH), SimTranslation.T("RSMF.Gizmo.ContainerManagement.Label"), true, GameFont.Tiny))
                 {
-                    OpenStorageManagerMenu(storages);
+                    if (storages.Count == 1 && !storages[0].AllowsCustomerSelfPurchase && storages[0] is not SimThingComp.ThingComp_StorageSales)
+                        OpenStorageManager(storages[0]);
+                    else
+                        Find.WindowStack.Add(new Dialog_ShopShelves(zone));
                 }
 
                 by += btnH + 6f;

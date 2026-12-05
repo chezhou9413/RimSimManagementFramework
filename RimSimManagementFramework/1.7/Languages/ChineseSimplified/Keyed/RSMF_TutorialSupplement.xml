@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <RSMF.Business.Tutorial.CustomerReviewFeature.AfterImage>如果勾选启用重型模式，则会在大幅度增加TOKEN消耗并提升性能表现的同时，新增一项可以回怼顾客评论的功能。</RSMF.Business.Tutorial.CustomerReviewFeature.AfterImage>
-  <RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>进入MOD设置界面，勾选启用顾客选项功能，并调试接入好API，并重启游戏。\n选择最下方导航栏中的经商管理，即可发现UI中多出有顾客评价选单，点击进入即可查看开启本功能之后您的顾客给予的评价。</RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>
+  <RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>打开经商管理的“顾客评价”即可查看历史和玩法评价。要生成 AI 点评，从评价页打开 LLM 设置，启用通用 LLM 和顾客评价，并填写供应商连接信息。</RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>
   <RSMF.Business.Tutorial.CustomerReviewFeature.Title>怎么使用顾客评价功能</RSMF.Business.Tutorial.CustomerReviewFeature.Title>
   <RSMF.Business.Tutorial.CustomizableItemsAndCustomerTypes.BeforeImage>进入MOD设置界面，下滑可见打开自定义商品/顾客注册面板，切记一定要在编辑之后保存！</RSMF.Business.Tutorial.CustomizableItemsAndCustomerTypes.BeforeImage>
   <RSMF.Business.Tutorial.CustomizableItemsAndCustomerTypes.Title>怎么使用可定制商品和顾客类型</RSMF.Business.Tutorial.CustomizableItemsAndCustomerTypes.Title>
@@ -14,6 +14,6 @@
   <RSMF.Business.Tutorial.QA.BeforeImage>为什么我的角色不进行补货/服务等工作?\n导致这种状况出现的可能性有很多。\n首先,任何的多线程类优化模组都有极大地概率造成此种情况。\n其次,请先进入您商店的"店员配置"界面,同一名角色同时承担补货与服务工作会有概率造成此种情况。\n在此之后,请于"工作"菜单栏中检查您进行补货/服务等工作的角色的对应优先级,可能是您的角色被其他更重要的事情占据了优先级。</RSMF.Business.Tutorial.QA.BeforeImage>
   <RSMF.Business.Tutorial.QA.AfterImage>除此之外,同样有可能是您的角色在其他方面的需求条过低,如饮食等,导致其需要进行其他方面的活动,这种情况下一般等待片刻即可。</RSMF.Business.Tutorial.QA.AfterImage>
   <RSMF.Business.Tutorial.StorageManagement.AfterImage>可以把当前货柜的配置复制给相同的货柜。\n库存与在途数量合计低于目标量且不高于补货阈值时，会触发自动补货。想等商品售罄再补货，可将阈值设为 0。</RSMF.Business.Tutorial.StorageManagement.AfterImage>
-  <RSMF.Business.Tutorial.StorageManagement.BeforeImage>选择某一货架，点击下方的货架管理即可上架物品，可以从左侧切换不同的商品种类，但每个货架只能放同种类的商品。</RSMF.Business.Tutorial.StorageManagement.BeforeImage>
+  <RSMF.Business.Tutorial.StorageManagement.BeforeImage>在运营总览中选择店铺的“货柜管理”，可以跨货架设定售价。点“单柜管理”可调整上架商品或补货目标。品质货柜还能在“自动上架规则”中按物品、品质和耐久选择货源。</RSMF.Business.Tutorial.StorageManagement.BeforeImage>
   <RSMF.Business.Tutorial.StorageManagement.Title>怎么管理货柜</RSMF.Business.Tutorial.StorageManagement.Title>
 </LanguageData>

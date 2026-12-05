@@ -1,4 +1,8 @@
 using SimManagementLib.SimDef;
+using SimManagementLib.SimMapComp;
+using SimManagementLib.SimThingClass;
+using SimManagementLib.Tool;
+using RimWorld;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,7 +16,30 @@ namespace SimManagementLib.Api
         private static readonly List<ShopUiPageDef> runtimePages = new List<ShopUiPageDef>();
         private static readonly Dictionary<string, ShopUiContext> activeContextsByDefName = new Dictionary<string, ShopUiContext>();
         private static ShopUiContext currentContext;
-        private static bool refreshRequested;
+        internal static uint RefreshVersion { get; private set; }
+
+        //从货柜管理窗口提交已保存的补货缺口，并提示玩家当前结果。
+        public static void RequestSavedRestock(IShopStorage storage)
+        {
+            if (storage?.Host?.Spawned != true) return;
+            string issue = storage.RestockSourceIssue;
+            if (!issue.NullOrEmpty())
+            {
+                Messages.Message(issue, storage.Host, MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            var queue = storage.Host.Map.GetComponent<MapComponent_RestockTaskQueue>();
+            int requested = queue.ActivateSavedRestockTargets(storage, out bool hasTargets, out bool capacityBlocked);
+            if (requested > 0)
+            {
+                Messages.Message(SimTranslation.T("RSMF.StorageSales.RestockTriggered", requested.Named("count")),
+                    storage.Host, MessageTypeDefOf.TaskCompletion, false);
+                return;
+            }
+            string key = capacityBlocked ? "RSMF.Restock.NoFreeCapacity"
+                : hasTargets ? "RSMF.Restock.TargetsCovered" : "RSMF.Restock.NoSavedTargets";
+            Messages.Message(SimTranslation.T(key), storage.Host, MessageTypeDefOf.RejectInput, false);
+        }
 
         //按范围、可见性和排序返回可绘制页面。
         public static List<ShopUiPageDef> GetPages(ShopUiPageScope scope, ShopUiContext context)
@@ -65,7 +92,7 @@ namespace SimManagementLib.Api
         //请求窗口重建页面缓存。
         public static void RequestRefresh()
         {
-            refreshRequested = true;
+            RefreshVersion++;
         }
 
         //报告外部玩法的 Pawn 进度，职责是让扩展通过公开 API 复用框架头顶进度条。
@@ -78,14 +105,6 @@ namespace SimManagementLib.Api
         public static void ClearPawnProgress(Pawn pawn)
         {
             Tool.ShopProgressBarUtility.Clear(pawn);
-        }
-
-        //返回并清除全局刷新标记，负责让窗口决定何时重建页面。
-        internal static bool ConsumeRefreshRequest()
-        {
-            bool requested = refreshRequested;
-            refreshRequested = false;
-            return requested;
         }
 
         //尝试获取当前绘制中的上下文，负责让外部工具和 Worker 安全访问窗口状态。

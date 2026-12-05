@@ -5,13 +5,31 @@ using Verse;
 
 namespace SimManagementLib.SimZone
 {
-    //类职责：缓存商店区内的货柜和收银台，避免经营与顾客逻辑反复遍历全部区划格。
+    //按商店区域识别设施并缓存货柜和收银台。
     public partial class Zone_Shop
     {
         private readonly List<Building_SimContainer> cachedStorages = new List<Building_SimContainer>();
         private readonly List<Building_CashRegister> cachedCashRegisters = new List<Building_CashRegister>();
         private readonly List<IShopStorage> retailStorages = new();
         private readonly List<IShopStorage> allStorages = new();
+
+        //按实物所在格枚举一次，跨越相邻摊区的多格建筑只归属一店。
+        public IEnumerable<Thing> ThingsInShop
+        {
+            get
+            {
+                if (Map == null || Cells == null) yield break;
+                foreach (IntVec3 cell in Cells)
+                {
+                    List<Thing> things = Map.thingGrid.ThingsListAt(cell);
+                    for (int i = 0; i < things.Count; i++)
+                    {
+                        Thing thing = things[i];
+                        if (thing.Position == cell && thing.Spawned) yield return thing;
+                    }
+                }
+            }
+        }
 
         //供经营与管理共用，管理列表也包含已停售的宿主建筑。
         internal IReadOnlyList<IShopStorage> RetailStorages(bool includeDisabled)
@@ -57,26 +75,18 @@ namespace SimManagementLib.SimZone
             if (Map == null || Cells == null)
                 return;
 
-            HashSet<Thing> seen = new HashSet<Thing>();
-            foreach (IntVec3 cell in Cells)
+            foreach (Thing thing in ThingsInShop)
             {
-                List<Thing> things = Map.thingGrid.ThingsListAt(cell);
-                for (int i = 0; i < things.Count; i++)
+                if (thing is Building_SimContainer storage)
+                    cachedStorages.Add(storage);
+                IShopStorage retail = ShopStorage.For(thing);
+                if (retail != null && (retail is Building_SimContainer || retail.Host.Faction == Faction.OfPlayer))
                 {
-                    Thing thing = things[i];
-                    if (thing == null || thing.Destroyed || !thing.Spawned || !seen.Add(thing))
-                        continue;
-                    if (thing is Building_SimContainer storage)
-                        cachedStorages.Add(storage);
-                    IShopStorage retail = ShopStorage.For(thing);
-                    if (retail != null && (retail is Building_SimContainer || retail.Host.Faction == Faction.OfPlayer && ContainsCell(retail.Host.Position)))
-                    {
-                        allStorages.Add(retail);
-                        if (retail is Building_SimContainer || retail.AllowsCustomerSelfPurchase) retailStorages.Add(retail);
-                    }
-                    if (thing is Building_CashRegister register)
-                        cachedCashRegisters.Add(register);
+                    allStorages.Add(retail);
+                    if (retail is Building_SimContainer || retail.AllowsCustomerSelfPurchase) retailStorages.Add(retail);
                 }
+                if (thing is Building_CashRegister register)
+                    cachedCashRegisters.Add(register);
             }
         }
     }

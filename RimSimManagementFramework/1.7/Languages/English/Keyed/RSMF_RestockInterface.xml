@@ -24,14 +24,19 @@
   <RSMF.RestockPanel.Limits>Demand {demand}/8  Dispatch {dispatch}/4\nStaff {staff}/4  Reach {reach}/4</RSMF.RestockPanel.Limits>
   <RSMF.RestockPanel.Omitted>{count} more omitted</RSMF.RestockPanel.Omitted>
   <RSMF.RestockReason.StaffNotAllowed>This worker is not allowed to restock this cabinet.</RSMF.RestockReason.StaffNotAllowed>
-  <RSMF.RestockReason.LinkedSourceEmpty>The linked source has no restocking supplies.</RSMF.RestockReason.LinkedSourceEmpty>
+  <RSMF.RestockReason.NoEligibleSupply>No eligible supplies are available for restocking.</RSMF.RestockReason.NoEligibleSupply>
+  <RSMF.Restock.NoSavedTargets>Enable the items to restock, set a target above zero, and save the settings.</RSMF.Restock.NoSavedTargets>
+  <RSMF.Restock.TargetsCovered>Stock on hand and deliveries in transit already cover all saved targets.</RSMF.Restock.TargetsCovered>
+  <RSMF.Restock.MissingItem>No available stock of {item}. Check that supplies are allowed and not on a retail-enabled shelf.</RSMF.Restock.MissingItem>
+  <RSMF.Restock.NoFreeCapacity>Stock on hand and deliveries in transit fill this cabinet.</RSMF.Restock.NoFreeCapacity>
+  <RSMF.Restock.NoDeliveryRoom>No shelf space is available for {item}, or the delivery spot is reserved.</RSMF.Restock.NoDeliveryRoom>
   <RSMF.RestockReason.WaitCabinetReach>Waiting for a cabinet reachability check.</RSMF.RestockReason.WaitCabinetReach>
   <RSMF.RestockReason.CabinetUnreachable>This worker cannot reach the cabinet.</RSMF.RestockReason.CabinetUnreachable>
   <RSMF.RestockReason.InTransit>Waiting for supplies already in transit.</RSMF.RestockReason.InTransit>
   <RSMF.RestockReason.WaitSourceSearch>Waiting for a source-area search.</RSMF.RestockReason.WaitSourceSearch>
-  <RSMF.RestockReason.BulkSourceUnavailable>No bulk supplies are available to this worker.</RSMF.RestockReason.BulkSourceUnavailable>
+  <RSMF.RestockReason.BulkSourceUnavailable>{item} is in stock, but this worker cannot collect it. Check whether the goods are forbidden, reserved, or out of reach.</RSMF.RestockReason.BulkSourceUnavailable>
   <RSMF.RestockReason.WaitDeepSearch>Waiting for a full source search.</RSMF.RestockReason.WaitDeepSearch>
-  <RSMF.RestockReason.NoCarryCapacity>This worker cannot carry any of the required items.</RSMF.RestockReason.NoCarryCapacity>
+  <RSMF.RestockReason.NoCarryCapacity>This worker cannot carry {item}.</RSMF.RestockReason.NoCarryCapacity>
   <RSMF.RestockReason.JobCreated>Restock task created; awaiting assignment.</RSMF.RestockReason.JobCreated>
   <RSMF.RestockReason.UniqueInProgress>Unique-item restocking is in progress.</RSMF.RestockReason.UniqueInProgress>
   <RSMF.RestockReason.UniqueNotSpawned>The unique item is not currently spawned on the map.</RSMF.RestockReason.UniqueNotSpawned>

@@ -21,18 +21,14 @@ namespace SimManagementLib.BusinessAdvisor
         private static IEnumerable<string> Diagnose(Zone_Shop shop)
         {
             yield return ShopRow(shop);
-            int outdoors = shop.Cells.Count(c => !shop.Map.roofGrid.Roofed(c) && (c.GetRoom(shop.Map)?.PsychologicallyOutdoors ?? true));
             int roofed = shop.Cells.Count(c => c.Roofed(shop.Map));
             int roofWork = shop.Cells.Count(c => shop.Map.areaManager.BuildRoof[c] && !c.Roofed(shop.Map));
             var registers = ShopDataUtility.GetCashRegisterSnapshotInZone(shop);
             var storages = ShopDataUtility.GetRetailStorages(shop);
-            yield return "indoorInvalidCells=" + outdoors + " cashRegisters=" + registers.Count + " manned=" + registers.Count(r => r.IsManned)
+            yield return "cashRegisters=" + registers.Count + " manned=" + registers.Count(r => r.IsManned)
                 + " storages=" + storages.Count + " serviceProviders=" + ShopServiceUtility.GetServiceProvidersInZone(shop).Count
                 + " scheduleOpen=" + shop.GetSchedule().IsOpenNow(shop.Map);
-            yield return "roofedCells=" + roofed + " unroofedCells=" + (shop.Cells.Count - roofed) + " pendingBuildRoofCells=" + roofWork
-                + "；indoorInvalidCells 是框架室内判定，不等于未盖屋顶格数。区域标记不代表屋顶已完工。";
-            yield return "indoorInvalidPositions=" + string.Join(";", shop.Cells.Where(c => !c.Roofed(shop.Map)
-                && (c.GetRoom(shop.Map)?.PsychologicallyOutdoors ?? true)).Take(20)) + "；最多列出20格，按坐标查询，不用猜测缺陷位置。";
+            yield return "roofedCells=" + roofed + " unroofedCells=" + (shop.Cells.Count - roofed) + " pendingBuildRoofCells=" + roofWork;
             foreach (var r in registers) yield return ThingRow(r) + " cashierId=" + r.CurrentCashier?.thingIDNumber + " silver=" + r.StoredSilver;
             foreach (var s in storages)
             {

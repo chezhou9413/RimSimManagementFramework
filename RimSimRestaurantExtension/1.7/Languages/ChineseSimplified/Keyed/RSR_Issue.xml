@@ -45,7 +45,6 @@
   <RSR.Issue.NoDeliveryWaiter>暂无服务员能够完整取餐并到达顾客旁</RSR.Issue.NoDeliveryWaiter>
   <RSR.Issue.NoEnabledMenu>没有启用的有效菜单</RSR.Issue.NoEnabledMenu>
   <RSR.Issue.NoIngredientPlacement>灶台附近没有可独立放置食材的空格</RSR.Issue.NoIngredientPlacement>
-  <RSR.Issue.NoKitchenShelves>商店区域内尚未放置后厨储存架</RSR.Issue.NoKitchenShelves>
   <RSR.Issue.NoOrderWaiter>当前没有可工作的接单服务员</RSR.Issue.NoOrderWaiter>
   <RSR.Issue.NoPass>缺少接待与出餐台</RSR.Issue.NoPass>
   <RSR.Issue.NoPassWaiter>没有能从出餐台到达顾客旁的服务员</RSR.Issue.NoPassWaiter>

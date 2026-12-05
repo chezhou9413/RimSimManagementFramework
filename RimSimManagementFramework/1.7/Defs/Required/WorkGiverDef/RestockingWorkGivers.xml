@@ -7,7 +7,7 @@
     <workType>Restocking</workType>
     <priorityInType>100</priorityInType>
     <scanThings>false</scanThings>
-    <verb>restock</verb>
+    <verb>补货</verb>
     <gerund>补货</gerund>
     <requiredCapacities>
       <li>Manipulation</li>

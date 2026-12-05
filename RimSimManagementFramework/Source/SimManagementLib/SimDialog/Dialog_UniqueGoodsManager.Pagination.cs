@@ -83,7 +83,7 @@ namespace SimManagementLib.SimDialog
                 if (slot == null || !slot.IsOccupied) continue;
                 listedSlotsCache.Add(slot);
                 listedThingCache[slot.index] = container.GetStoredThing(slot)
-                    ?? UniqueGoodsUtility.FindSource(container.Map, slot.pendingSourceThingId, container);
+                    ?? container.GetPendingThing(slot);
             }
             List<UniqueGoodsSlotData> sorted = SortItems(listedSlotsCache, slot => listedThingCache[slot.index],
                 slot => slot.index, listedSortMode, listedSortDescending).ToList();

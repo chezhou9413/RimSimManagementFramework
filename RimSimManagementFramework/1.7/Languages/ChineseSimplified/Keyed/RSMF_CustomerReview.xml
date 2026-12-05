@@ -289,4 +289,8 @@ API</RSMF.CustomerReview.BannedWords>
   <RSMF.CustomerReview.Connection.BaseUrlFailed>BaseUrl 连接失败: {message}</RSMF.CustomerReview.Connection.BaseUrlFailed>
   <RSMF.CustomerReview.Connection.BaseUrlTimeout>BaseUrl 连接超时。</RSMF.CustomerReview.Connection.BaseUrlTimeout>
   <RSMF.CustomerReview.Connection.BaseUrlException>BaseUrl 测试异常: {message}</RSMF.CustomerReview.Connection.BaseUrlException>
+  <RSMF.Reviews.AiOff>AI 点评已关闭。已有评价及玩法产生的评价仍可查看。</RSMF.Reviews.AiOff>
+  <RSMF.Reviews.LlmOff>已启用 AI 点评。打开通用 LLM 后可生成新点评。</RSMF.Reviews.LlmOff>
+  <RSMF.Reviews.ConnectionMissing>AI 点评缺少连接配置，请在 LLM 设置中补齐当前供应商信息。</RSMF.Reviews.ConnectionMissing>
+  <RSMF.Reviews.AiReady>AI 点评已启用，按设置的抽样率生成新点评。</RSMF.Reviews.AiReady>
 </LanguageData>

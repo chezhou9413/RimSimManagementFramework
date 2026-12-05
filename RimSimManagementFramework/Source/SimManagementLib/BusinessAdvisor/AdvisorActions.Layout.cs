@@ -48,7 +48,7 @@ namespace SimManagementLib.BusinessAdvisor
                 if (cell.Fogged(map) || map.zoneManager.ZoneAt(cell) != null) throw new InvalidOperationException("店铺范围包含迷雾或已有区域：" + cell);
             return new AdvisorPreparedStep { resource = "zone:" + map.uniqueID + ":" + rect, before = "empty-zone:" + rect,
                 preview = "创建店铺 " + AdvisorQueries.Q(a.name) + "，范围 " + rect + "，面积 " + rect.Area
-                    + "\n仅划定店铺区域；营业仍需要屋顶、收银台、货柜或服务设施和人员。",
+                    + "\n室内和露天均可经营。在区内配置收银台、货柜或服务设施，并安排员工。",
                 apply = () => { var zone = new Zone_Shop(map.zoneManager) { label = a.name }; map.zoneManager.RegisterZone(zone);
                     foreach (IntVec3 cell in rect) zone.AddCell(cell); } };
         }

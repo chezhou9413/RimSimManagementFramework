@@ -422,7 +422,10 @@ namespace SimManagementLib
 
             list.GapLine();
             list.Label(SimTranslation.T("RSMF.Settings.CustomerReviews"));
+            bool reviewsWereEnabled = Settings.reviewAiEnabled;
             list.CheckboxLabeled(SimTranslation.T("RSMF.Settings.EnableCustomerReviews"), ref Settings.reviewAiEnabled, SimTranslation.T("RSMF.Settings.EnableCustomerReviewsTip"));
+            if (reviewsWereEnabled != Settings.reviewAiEnabled)
+                Api.SimShopUiApi.RequestRefresh();
             string reviewState = Settings.HasValidLlmConfig() ? SimTranslation.T("RSMF.Settings.ReviewStateValid") : SimTranslation.T("RSMF.Settings.ReviewStateInvalid");
             list.Label(SimTranslation.T(
                 "RSMF.Settings.ReviewStatusLine",

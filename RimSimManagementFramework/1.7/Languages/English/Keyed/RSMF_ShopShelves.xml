@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RSMF.Shelves.Title>{shop} · Shelf pricing</RSMF.Shelves.Title>
+  <RSMF.Shelves.Details>Manage shelf</RSMF.Shelves.Details>
+  <RSMF.Shelves.Stock>Stock / status</RSMF.Shelves.Stock>
+  <RSMF.Shelves.ModeButton>Mode: {mode} ▾</RSMF.Shelves.ModeButton>
+  <RSMF.Shelves.Fixed>Fixed price</RSMF.Shelves.Fixed>
+  <RSMF.Shelves.Multiplier>Market value × multiplier</RSMF.Shelves.Multiplier>
+  <RSMF.Shelves.Market>Item market value</RSMF.Shelves.Market>
+  <RSMF.Shelves.Input.Silver>Silver</RSMF.Shelves.Input.Silver>
+  <RSMF.Shelves.Input.Multiplier>Multiplier ×</RSMF.Shelves.Input.Multiplier>
+  <RSMF.Shelves.Placeholder.Silver>1 or more</RSMF.Shelves.Placeholder.Silver>
+  <RSMF.Shelves.Placeholder.Multiplier>e.g. 1.2</RSMF.Shelves.Placeholder.Multiplier>
+  <RSMF.Shelves.FixedHelp>Select items and enter their base selling price in silver (at least 1).</RSMF.Shelves.FixedHelp>
+  <RSMF.Shelves.MultiplierHelp>Quality items use their individual market value rounded to silver. Other shelves use base market value. Select the new-stock row to price future listings.</RSMF.Shelves.MultiplierHelp>
+  <RSMF.Shelves.MarketHelp>Select items on retail-enabled storage buildings to use each item’s current market value.</RSMF.Shelves.MarketHelp>
+  <RSMF.Shelves.SelectAll>Select or clear all editable rows matching the search</RSMF.Shelves.SelectAll>
+  <RSMF.Shelves.SelectShelf>Select or clear all editable rows on this shelf</RSMF.Shelves.SelectShelf>
+  <RSMF.Shelves.Apply>Apply to selected ({count})</RSMF.Shelves.Apply>
+  <RSMF.Shelves.ApplyTip.SelectItems>Select at least one editable item first.</RSMF.Shelves.ApplyTip.SelectItems>
+  <RSMF.Shelves.ApplyTip.EnterPrice>Enter a price of at least 1 silver.</RSMF.Shelves.ApplyTip.EnterPrice>
+  <RSMF.Shelves.AppliedAll>Updated {count} prices.</RSMF.Shelves.AppliedAll>
+  <RSMF.Shelves.Applied>Updated {count} prices and skipped {skipped} entries that changed.</RSMF.Shelves.Applied>
+  <RSMF.Shelves.Hint.EmptyShelf>No listed items yet. Click Manage shelf to add items.</RSMF.Shelves.Hint.EmptyShelf>
+  <RSMF.Shelves.Hint.NotSelfService>This cabinet does not use self-service shelf pricing. Click Manage shelf to configure it.</RSMF.Shelves.Hint.NotSelfService>
+  <RSMF.Shelves.Disabled.Reserved>Reserved by a customer; price is locked until checkout.</RSMF.Shelves.Disabled.Reserved>
+  <RSMF.Shelves.Disabled.FutureOnlyMultiplier>The new-stock multiplier can only be changed in Market value × multiplier mode.</RSMF.Shelves.Disabled.FutureOnlyMultiplier>
+  <RSMF.Shelves.Disabled.MarketOnlyStorageSales>Only retail-enabled storage shelves support dynamic item market value.</RSMF.Shelves.Disabled.MarketOnlyStorageSales>
+  <RSMF.Shelves.Disabled.MissingSource>The source item is unavailable, so actual market value cannot be calculated.</RSMF.Shelves.Disabled.MissingSource>
+  <RSMF.Shelves.FutureMultiplier>Market multiplier for new stock</RSMF.Shelves.FutureMultiplier>
+  <RSMF.Shelves.FutureMultiplierTip>New listings (manual or automatic) default to actual market value × multiplier, rounded to whole silver. For example, 1 = market value, 1.2 = +20% (up to 1000).</RSMF.Shelves.FutureMultiplierTip>
+  <RSMF.Shelves.AutoRules>Auto-stocking rules</RSMF.Shelves.AutoRules>
+  <RSMF.Shelves.AutoOn>Auto-stocking · On</RSMF.Shelves.AutoOn>
+  <RSMF.Shelves.AutoEnable>Automatically fill empty slots with matching items</RSMF.Shelves.AutoEnable>
+  <RSMF.Shelves.AutoDisableNotice>Turning auto-stocking off releases auto-assigned pending items that are not yet being hauled.</RSMF.Shelves.AutoDisableNotice>
+  <RSMF.Shelves.AutoRulesTipOff>Configure rules to automatically fill empty slots by item type, quality, and hit points.\nCurrent new-stock multiplier: × {multiplier}</RSMF.Shelves.AutoRulesTipOff>
+  <RSMF.Shelves.AutoRulesTipOn>Auto-stocking enabled\nAllowed items: {defs}\nQuality: {quality}\nHit points: {hp}\nNew-stock multiplier: × {multiplier}</RSMF.Shelves.AutoRulesTipOn>
+  <RSMF.Shelves.AutoRulesTipExcluded>Skipped manually cleared items: {count} (toggle rules off/on or click + to restore)</RSMF.Shelves.AutoRulesTipExcluded>
+  <RSMF.Shelves.ChooseItems>Select items to stock</RSMF.Shelves.ChooseItems>
+  <RSMF.Shelves.EnterMultiplier>Enter a multiplier between 0 and 1000</RSMF.Shelves.EnterMultiplier>
+</LanguageData>

@@ -34,6 +34,7 @@ namespace SimManagementLib.SimDialog
 
         private readonly List<ShopUiPageDef> pages = new List<ShopUiPageDef>();
         private readonly BusinessManagerUiContext uiContext = new BusinessManagerUiContext();
+        private uint pageRefreshVersion;
         private string curPageDefName;
         private int curPageIndex;
         private int pageTabPageIndex;
@@ -161,7 +162,7 @@ namespace SimManagementLib.SimDialog
         //同步可用页面，职责是按注册信息和显示设置维护导航。
         private void EnsurePages()
         {
-            if (!pages.NullOrEmpty() && !SimShopUiApi.ConsumeRefreshRequest())
+            if (!pages.NullOrEmpty() && pageRefreshVersion == SimShopUiApi.RefreshVersion)
             {
                 if (curPageIndex >= pages.Count)
                     curPageIndex = Mathf.Max(0, pages.Count - 1);
@@ -169,6 +170,7 @@ namespace SimManagementLib.SimDialog
             }
 
             string previousDefName = curPageDefName;
+            pageRefreshVersion = SimShopUiApi.RefreshVersion;
             pages.Clear();
             uiContext.Window = this;
             pages.AddRange(SimShopUiApi.GetPages(ShopUiPageScope.BusinessManager, uiContext).FindAll(page => !page.isOperationsPage));

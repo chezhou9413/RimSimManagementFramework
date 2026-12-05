@@ -32,9 +32,13 @@ namespace SimManagementLib.SimDialog
             resizeable = true;
         }
         //从顾问页进入时直接显示顾问模型与人格设置。
-        public Dialog_CustomerReviewAiSettings(bool openAdvisor) : this()
+        public Dialog_CustomerReviewAiSettings(bool openAdvisor) : this(openAdvisor ? 2 : 0)
         {
-            tabIndex = openAdvisor ? 2 : 0;
+        }
+        //按指定页签打开设置窗口（0=通用接口，1=顾客评价，2=经营顾问）。
+        public Dialog_CustomerReviewAiSettings(int initialTabIndex) : this()
+        {
+            tabIndex = Mathf.Clamp(initialTabIndex, 0, 2);
         }
         //关闭设置窗口前保存配置，负责避免接口配置页每帧写盘造成卡顿。
         public override void PreClose()

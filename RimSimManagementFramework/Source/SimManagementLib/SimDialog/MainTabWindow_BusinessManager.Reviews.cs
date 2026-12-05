@@ -1,4 +1,5 @@
 using RimWorld;
+using SimManagementLib.Api;
 using SimManagementLib.GameComp;
 using SimManagementLib.Pojo;
 using SimManagementLib.SimZone;
@@ -40,13 +41,62 @@ namespace SimManagementLib.SimDialog
             Rect summaryRect = new Rect(rect.x, rect.y, rect.width, summaryHeight);
             DrawReviewSummary(summaryRect, manager);
 
-            Rect filterRect = new Rect(rect.x, summaryRect.yMax + 6f, rect.width, 34f);
+            float controlsH = ShopUiVisualUtility.ControlHeight();
+            Rect statusRect = new Rect(rect.x, summaryRect.yMax + 6f, rect.width, controlsH);
+            DrawReviewAiStatus(statusRect);
+            Rect filterRect = new Rect(rect.x, statusRect.yMax + 6f, rect.width, Mathf.Max(34f, controlsH + 8f));
             List<CustomerReviewRecord> records = FilterAndSortReviews(manager.Records);
             List<ReviewThreadView> threads = BuildReviewThreads(records);
             DrawReviewFilters(filterRect, threads.Count);
 
             Rect listRect = new Rect(rect.x, filterRect.yMax + 8f, rect.width, Mathf.Max(0f, rect.yMax - filterRect.yMax - 8f));
             DrawReviewList(listRect, threads);
+        }
+
+        //显示 AI 生成条件并按当前缺失项定位到对应设置页签，历史评价及玩法评价始终可以查阅。
+        private static void DrawReviewAiStatus(Rect rect)
+        {
+            var settings = SimManagementLibMod.Settings;
+            string status;
+            Color statusColor;
+            int targetTab = 0;
+            if (!settings.reviewAiEnabled)
+            {
+                status = "RSMF.Reviews.AiOff";
+                statusColor = ShopUiVisualUtility.MutedText;
+                if (settings.llmEnabled && settings.HasLlmConnectionFields()) targetTab = 1;
+            }
+            else if (!settings.llmEnabled)
+            {
+                status = "RSMF.Reviews.LlmOff";
+                statusColor = ShopUiVisualUtility.MutedText;
+            }
+            else if (!settings.HasLlmConnectionFields())
+            {
+                status = "RSMF.Reviews.ConnectionMissing";
+                statusColor = ShopUiVisualUtility.WarningText;
+            }
+            else
+            {
+                status = "RSMF.Reviews.AiReady";
+                statusColor = ShopUiVisualUtility.PositiveText;
+                targetTab = 1;
+            }
+
+            string label = SimTranslation.T("RSMF.Settings.OpenCustomerReviewSettings");
+            GameFont oldFont = Text.Font;
+            float width;
+            try
+            {
+                Text.Font = GameFont.Small;
+                width = Mathf.Min(rect.width * 0.4f, Text.CalcSize(label).x + 30f);
+            }
+            finally { Text.Font = oldFont; }
+
+            ShopUiVisualUtility.DrawCellLabel(new Rect(rect.x, rect.y, rect.width - width - 8f, rect.height),
+                SimTranslation.T(status), statusColor);
+            if (ShopUiVisualUtility.DrawSecondaryButton(new Rect(rect.xMax - width, rect.y, width, rect.height), label))
+                Find.WindowStack.Add(new Dialog_CustomerReviewAiSettings(targetTab));
         }
         //计算评价汇总区高度，负责在窄窗口中给统计卡自动换行预留空间。
         private float CalcReviewSummaryHeight(float width)

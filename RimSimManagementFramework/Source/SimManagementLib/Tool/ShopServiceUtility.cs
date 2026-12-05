@@ -23,15 +23,10 @@ namespace SimManagementLib.Tool
             HashSet<Thing> providers = new HashSet<Thing>();
             if (zone == null || zone.Map == null) return providers;
 
-            foreach (IntVec3 cell in zone.Cells)
+            var things = zone is Zone_Shop shop ? shop.ThingsInShop : zone.AllContainedThings;
+            foreach (Thing thing in things)
             {
-                List<Thing> things = zone.Map.thingGrid.ThingsListAt(cell);
-                for (int i = 0; i < things.Count; i++)
-                {
-                    Thing thing = things[i];
-                    if (GetProviderComp(thing) != null)
-                        providers.Add(thing);
-                }
+                if (GetProviderComp(thing) != null) providers.Add(thing);
             }
 
             return providers;

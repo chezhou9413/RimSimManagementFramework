@@ -19,6 +19,7 @@ namespace SimManagementLib.SimDialog
                 .ToList();
 
             const float statusW = 52f;
+            float priceWidth = Mathf.Clamp(rect.width * 0.23f, FieldW, 156f);
             Rect headerRect = new Rect(rect.x, rect.y, rect.width, HeaderH);
             DrawTableHeader(headerRect, delegate
             {
@@ -29,8 +30,8 @@ namespace SimManagementLib.SimDialog
                 cx -= StockW;
                 DrawHdrLabel(new Rect(cx, headerRect.y, StockW, headerRect.height), SimTranslation.T("RSMF.ShopManager.Header.Stock"));
                 cx -= ColGap;
-                cx -= FieldW;
-                DrawHdrLabel(new Rect(cx, headerRect.y, FieldW, headerRect.height), SimTranslation.T("RSMF.ShopManager.Header.Price"));
+                cx -= priceWidth;
+                DrawHdrLabel(new Rect(cx, headerRect.y, priceWidth, headerRect.height), SimTranslation.T("RSMF.ShopManager.Header.Price"));
                 cx -= ColGap;
                 float lx = headerRect.x + RowPad + IconSz + ColGap;
                 DrawHdrLabel(new Rect(lx, headerRect.y, cx - lx - ColGap, headerRect.height), SimTranslation.T("RSMF.ShopManager.Header.Name"));
@@ -87,9 +88,8 @@ namespace SimManagementLib.SimDialog
                 Widgets.Label(new Rect(rx + 45f, row.y, StockW - 45f, RowH), item.Config.count.ToString());
 
                 rx -= ColGap;
-                rx -= FieldW;
-                GUI.color = CGold;
-                Widgets.Label(new Rect(rx, row.y, FieldW, RowH), $"¥{item.Config.price:F0}");
+                rx -= priceWidth;
+                Api.ShopUiVisualUtility.DrawCellLabel(new Rect(rx, row.y, priceWidth, RowH), item.ListingPriceLabel(), CGold);
                 rx -= ColGap;
 
                 GUI.color = Color.white;

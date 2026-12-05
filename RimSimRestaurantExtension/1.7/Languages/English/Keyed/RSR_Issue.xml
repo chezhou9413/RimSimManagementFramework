@@ -45,7 +45,6 @@
   <RSR.Issue.NoDeliveryWaiter>No waiter can collect the full order and reach the customer</RSR.Issue.NoDeliveryWaiter>
   <RSR.Issue.NoEnabledMenu>No valid dishes enabled</RSR.Issue.NoEnabledMenu>
   <RSR.Issue.NoIngredientPlacement>No free cell near the stove for a separate ingredient stack</RSR.Issue.NoIngredientPlacement>
-  <RSR.Issue.NoKitchenShelves>No kitchen shelves in the shop area</RSR.Issue.NoKitchenShelves>
   <RSR.Issue.NoOrderWaiter>No waiter is available to take the order</RSR.Issue.NoOrderWaiter>
   <RSR.Issue.NoPass>No reception and serving counter</RSR.Issue.NoPass>
   <RSR.Issue.NoPassWaiter>No waiter can reach the customer from the serving counter</RSR.Issue.NoPassWaiter>

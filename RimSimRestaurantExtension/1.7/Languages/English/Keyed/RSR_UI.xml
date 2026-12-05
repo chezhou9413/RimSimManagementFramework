@@ -70,10 +70,10 @@
   <RSR.UI.Item>Item</RSR.UI.Item>
   <RSR.UI.ItemCount>{count} items</RSR.UI.ItemCount>
   <RSR.UI.ItemsPerPlate>Items/plate</RSR.UI.ItemsPerPlate>
-  <RSR.UI.KitchenHint>Refrigerators restock directly from colony stockpiles and shelves. Cooks use restaurant refrigerators first, then shelves inside the shop. Food cabinets and conveyors still use restaurant supplies. Table food and loose items are not storage stock.</RSR.UI.KitchenHint>
+  <RSR.UI.KitchenHint>Refrigerators and delivery cabinets restock from colony stockpiles and non-retail storage shelves. Cooks use restaurant refrigerators first, then shelves inside the shop. Conveyors still use shop supplies. Table food and loose items are not storage stock.</RSR.UI.KitchenHint>
   <RSR.UI.KitchenRecipe>Recipe · Kitchen</RSR.UI.KitchenRecipe>
   <RSR.UI.KitchenSource>Kitchen</RSR.UI.KitchenSource>
-  <RSR.UI.KitchenStockHint>Kitchen stock · Restock from colony storage; set targets and thresholds</RSR.UI.KitchenStockHint>
+  <RSR.UI.KitchenStockHint>Kitchen stock · Restock from colony stockpiles and storage shelves</RSR.UI.KitchenStockHint>
   <RSR.UI.KitchenSupply>Kitchen supplies</RSR.UI.KitchenSupply>
   <RSR.UI.LavishOtherFood>Lavish and other</RSR.UI.LavishOtherFood>
   <RSR.UI.LineChanged>The line layout has changed. Reopen its configuration.</RSR.UI.LineChanged>
@@ -137,10 +137,11 @@
   <RSR.UI.RestaurantOverview>Restaurant business</RSR.UI.RestaurantOverview>
   <RSR.UI.RestaurantStatus>Restaurant status</RSR.UI.RestaurantStatus>
   <RSR.UI.RestockSavedTargets>Restock saved targets</RSR.UI.RestockSavedTargets>
+  <RSR.UI.RestockSavedTargetsTip>Immediately request restocking for saved stock targets. Unsaved edits in this window are not included.</RSR.UI.RestockSavedTargetsTip>
   <RSR.UI.Revenue>Collected</RSR.UI.Revenue>
   <RSR.UI.RoundsValue>{rounds} rounds (including first)</RSR.UI.RoundsValue>
   <RSR.UI.SaleStockHint>Restaurant goods · Set stock, prices and delivery modes</RSR.UI.SaleStockHint>
-  <RSR.UI.SaleStockStatus>Listed goods appear on the restaurant menu. Stock and sale rules are configured separately.</RSR.UI.SaleStockStatus>
+  <RSR.UI.SaleStockStatus>Restockers collect goods from colony stockpiles and storage shelves. Shop shelves with sales enabled keep their stock. List an item to add it to the restaurant menu.</RSR.UI.SaleStockStatus>
   <RSR.UI.SaveConveyor>Save stock rules</RSR.UI.SaveConveyor>
   <RSR.UI.SaveStock>Save stock settings</RSR.UI.SaveStock>
   <RSR.UI.SearchConveyorFood>Search dish, food or source</RSR.UI.SearchConveyorFood>

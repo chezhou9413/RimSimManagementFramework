@@ -62,8 +62,16 @@ namespace SimManagementLib.SimThingClass
         {
             base.ExposeData();
             Scribe_Collections.Look(ref uniqueSlots, "uniqueGoodsSlots", LookMode.Deep);
+            Scribe_Deep.Look(ref automaticFilter, "automaticGoodsFilter");
+            Scribe_Values.Look(ref automaticStockEnabled, "automaticStockEnabled");
+            Scribe_Values.Look(ref newGoodsMultiplier, "newGoodsMultiplier", 1f);
+            Scribe_Collections.Look(ref automaticExcludedThingIds, "automaticExcludedThingIds", LookMode.Value);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                automaticExcludedThingIds ??= new HashSet<int>();
+                if (!IsValidMultiplier(newGoodsMultiplier)) newGoodsMultiplier = 1f;
                 EnsureUniqueSlots();
+            }
         }
 
         //绘制货柜及派生类提供的单件商品效果。
@@ -160,7 +168,8 @@ namespace SimManagementLib.SimThingClass
                 && !s.IsOccupied
                 && IsEligibleUniqueThingForSlot(thing, s.index));
             if (slot == null) return false;
-            slot.price = Mathf.Max(1f, thing.MarketValue);
+            if (!TryGetNewGoodsPrice(thing, out float price)) return false;
+            slot.price = price;
             return TryStoreThingInSlot(slot, thing);
         }
 
@@ -228,6 +237,7 @@ namespace SimManagementLib.SimThingClass
             UniqueGoodsSlotData slot = GetUniqueSlot(slotIndex);
             if (slot == null || slot.IsReservedByCustomer) return false;
             Thing thing = GetStoredThing(slot);
+            int removedId = thing?.thingIDNumber ?? slot.pendingSourceThingId;
             changingUniqueInventory = true;
             try
             {
@@ -237,6 +247,8 @@ namespace SimManagementLib.SimThingClass
                 slot.Clear();
             }
             finally { changingUniqueInventory = false; }
+            if (automaticStockEnabled && removedId >= 0)
+                ExcludeFromAutomaticStock(removedId);
             NotifyUniqueSlotsChanged();
             return true;
         }
@@ -246,7 +258,10 @@ namespace SimManagementLib.SimThingClass
         {
             UniqueGoodsSlotData slot = GetUniqueSlot(slotIndex);
             if (slot != null && !slot.IsReservedByCustomer)
+            {
                 slot.price = Mathf.Max(1f, price);
+                if (Spawned) ShopDataUtility.NotifyShopContentsChanged(this);
+            }
         }
 
         //补齐槽位并为已有真实库存恢复引用。
@@ -295,6 +310,7 @@ namespace SimManagementLib.SimThingClass
                 if (!slot.HasPendingSource && misplacedThing != null)
                 {
                     slot.pendingSourceThingId = misplacedThing.thingIDNumber;
+                    slot.pendingSource = misplacedThing;
                     slot.pendingSourceLabel = misplacedThing.LabelCapNoCount;
                     if (slot.price <= 0f)
                         slot.price = Mathf.Max(1f, misplacedThing.MarketValue);

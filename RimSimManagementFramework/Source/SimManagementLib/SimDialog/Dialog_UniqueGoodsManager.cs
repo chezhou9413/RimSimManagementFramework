@@ -21,7 +21,6 @@ namespace SimManagementLib.SimDialog
         private static readonly Color Accent = new Color(0.25f, 0.65f, 0.85f, 1f);
 
         private readonly Building_UniqueGoodsContainer container;
-        private readonly Dictionary<int, string> priceBuffers = new Dictionary<int, string>();
         private readonly List<Thing> available = new List<Thing>();
         private Vector2 availableScroll;
         private Vector2 listedScroll;
@@ -46,6 +45,7 @@ namespace SimManagementLib.SimDialog
         //绘制窗口标题、摘要和双栏列表。
         public override void DoWindowContents(Rect inRect)
         {
+            if (container == null || !container.Spawned) { Close(); return; }
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             bool oldWrap = Text.WordWrap;
@@ -107,7 +107,17 @@ namespace SimManagementLib.SimDialog
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
             GUI.color = Color.white;
-            Widgets.Label(new Rect(inner.x, inner.y, inner.width, line), SimTranslation.T("RSMF.UniqueGoods.Available"));
+            string autoLabel = SimTranslation.T(container.AutomaticStockEnabled ? "RSMF.Shelves.AutoOn" : "RSMF.Shelves.AutoRules");
+            float autoWidth = Mathf.Min(inner.width * 0.54f, Text.CalcSize(autoLabel).x + 26f);
+            Rect autoRect = new Rect(inner.xMax - autoWidth, inner.y, autoWidth, line);
+            Api.ShopUiVisualUtility.DrawCellLabel(new Rect(inner.x, inner.y, inner.width - autoWidth - 8f, line),
+                SimTranslation.T("RSMF.UniqueGoods.Available"));
+            bool autoClicked = container.AutomaticStockEnabled
+                ? SimUiStyle.DrawPrimaryButton(autoRect, autoLabel)
+                : SimUiStyle.DrawSecondaryButton(autoRect, autoLabel);
+            TooltipHandler.TipRegion(autoRect, BuildAutoStockTooltip());
+            if (autoClicked)
+                Find.WindowStack.Add(new Dialog_UniqueStockFilter(container, () => RefreshAvailable(true)));
 
             float toolsY = inner.y + line + 6f;
             string nextSearch = Widgets.TextField(new Rect(inner.x, toolsY, inner.width, line), search);
@@ -211,7 +221,7 @@ namespace SimManagementLib.SimDialog
             string title = thing?.LabelCapNoCount
                 ?? (slot.pendingSourceLabel.NullOrEmpty() ? SimTranslation.T("RSMF.UniqueGoods.Reserved") : slot.pendingSourceLabel);
             string status = slot.IsReservedByCustomer ? SimTranslation.T("RSMF.UniqueGoods.Status.Reserved")
-                : slot.HasPendingSource ? SimTranslation.T("RSMF.UniqueGoods.Status.Pending")
+                : slot.HasPendingSource ? SimTranslation.T(slot.automaticallyAssigned ? "RSMF.UniqueGoods.Status.PendingAuto" : "RSMF.UniqueGoods.Status.Pending")
                 : GetThingDetailsCached(thing);
 
             float buttonSize = Mathf.Max(30f, Text.LineHeightOf(GameFont.Small) + 10f);
@@ -225,9 +235,9 @@ namespace SimManagementLib.SimDialog
                 string buffer = GetPriceBuffer(slot);
                 GUI.SetNextControlName("UniqueGoodsPrice_" + slot.index);
                 string next = Widgets.TextField(priceRect, buffer);
-                priceBuffers[slot.index] = next;
                 if (next != buffer && float.TryParse(next, out float parsed) && !float.IsNaN(parsed) && !float.IsInfinity(parsed))
                     container.SetSlotPrice(slot.index, parsed);
+                priceBuffers[slot.index] = (slot.ItemId, slot.price, next);
             }
             else
             {
@@ -237,10 +247,33 @@ namespace SimManagementLib.SimDialog
 
             if (SimUiStyle.DrawDangerButton(remove, "×", !slot.IsReservedByCustomer))
             {
-                container.TryClearSlot(slot.index);
+                if (container.TryClearSlot(slot.index) && container.AutomaticStockEnabled)
+                    Messages.Message(SimTranslation.T("RSMF.UniqueGoods.ClearedAutoSkipped"), MessageTypeDefOf.NeutralEvent, false);
                 priceBuffers.Remove(slot.index);
                 RefreshAvailable(true);
             }
+        }
+
+        //生成自动上架按钮的当前规则摘要，便于玩家不点开弹窗即可确认生效范围。
+        private string BuildAutoStockTooltip()
+        {
+            if (!container.AutomaticStockEnabled || container.AutomaticFilter == null)
+                return SimTranslation.T("RSMF.Shelves.AutoRulesTipOff", container.NewGoodsMultiplier.ToString("0.##").Named("multiplier"));
+            ThingFilter filter = container.AutomaticFilter;
+            QualityRange q = filter.AllowedQualityLevels;
+            string quality = q.min == q.max
+                ? q.min.GetLabel().CapitalizeFirst()
+                : q.min.GetLabel().CapitalizeFirst() + "–" + q.max.GetLabel().CapitalizeFirst();
+            FloatRange hp = filter.AllowedHitPointsPercents;
+            string hpText = hp.min.ToStringPercent() + "–" + hp.max.ToStringPercent();
+            string summary = SimTranslation.T("RSMF.Shelves.AutoRulesTipOn",
+                filter.AllowedDefCount.Named("defs"),
+                quality.Named("quality"),
+                hpText.Named("hp"),
+                container.NewGoodsMultiplier.ToString("0.##").Named("multiplier"));
+            if (container.AutomaticExcludedCount > 0)
+                summary += "\n" + SimTranslation.T("RSMF.Shelves.AutoRulesTipExcluded", container.AutomaticExcludedCount.Named("count"));
+            return summary;
         }
 
         //绘制安全的双行标题与摘要。

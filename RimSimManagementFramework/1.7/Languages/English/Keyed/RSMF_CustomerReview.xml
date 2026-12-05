@@ -289,4 +289,8 @@ API</RSMF.CustomerReview.BannedWords>
   <RSMF.CustomerReview.Connection.BaseUrlFailed>BaseUrl connection failed: {message}</RSMF.CustomerReview.Connection.BaseUrlFailed>
   <RSMF.CustomerReview.Connection.BaseUrlTimeout>BaseUrl connection timed out.</RSMF.CustomerReview.Connection.BaseUrlTimeout>
   <RSMF.CustomerReview.Connection.BaseUrlException>BaseUrl test exception: {message}</RSMF.CustomerReview.Connection.BaseUrlException>
+  <RSMF.Reviews.AiOff>AI reviews are off. Saved reviews and reviews from gameplay are available here.</RSMF.Reviews.AiOff>
+  <RSMF.Reviews.LlmOff>AI reviews are enabled. Turn on the shared LLM to generate new reviews.</RSMF.Reviews.LlmOff>
+  <RSMF.Reviews.ConnectionMissing>AI reviews need connection details. Complete the current provider’s fields in LLM settings.</RSMF.Reviews.ConnectionMissing>
+  <RSMF.Reviews.AiReady>AI reviews are enabled. New reviews use the configured sampling rate.</RSMF.Reviews.AiReady>
 </LanguageData>

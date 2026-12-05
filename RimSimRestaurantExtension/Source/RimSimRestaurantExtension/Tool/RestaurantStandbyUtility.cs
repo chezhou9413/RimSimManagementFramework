@@ -20,7 +20,7 @@ namespace RimSimRestaurantExtension.Tool
             focus = null;
             if (pawn?.Map == null || shop?.Cells == null) return false;
 
-            focus = waiter ? FindWaiterFocus(pawn.Map, shop) : FindChefFocus(pawn.Map, shop);
+            focus = waiter ? FindWaiterFocus(shop) : FindChefFocus(shop);
             if (focus != null && TryFindReachableCellNear(pawn, shop, focus.Position, out cell))
                 return true;
 
@@ -38,37 +38,18 @@ namespace RimSimRestaurantExtension.Tool
         }
 
         //查找厨师值班关注对象，优先使用店内灶台，其次使用点餐台。
-        private static Thing FindChefFocus(Map map, Zone_Shop shop)
+        private static Thing FindChefFocus(Zone_Shop shop)
         {
             ThingDef stoveDef = DefDatabase<ThingDef>.GetNamedSilentFail("ElectricStove");
-            Thing stove = FindThingInShop(map, shop, thing => thing.def == stoveDef || thing is IBillGiver);
-            if (stove != null) return stove;
-            return FindThingInShop(map, shop, thing => thing.def == DefOfRefs.RSR_RestaurantOrderCounter);
+            Thing stove = shop.ThingsInShop.FirstOrDefault(thing => thing.def == stoveDef || thing is IBillGiver);
+            return stove ?? RestaurantOrderCreationUtility.FindOrderCounter(shop);
         }
 
         //查找服务员值班关注对象，优先使用店内椅子，其次使用点餐台。
-        private static Thing FindWaiterFocus(Map map, Zone_Shop shop)
+        private static Thing FindWaiterFocus(Zone_Shop shop)
         {
-            Thing seat = FindThingInShop(map, shop, thing => thing.def?.building?.isSittable == true);
-            if (seat != null) return seat;
-            return FindThingInShop(map, shop, thing => thing.def == DefOfRefs.RSR_RestaurantOrderCounter);
-        }
-
-        //在店铺区域内查找满足条件的物品。
-        private static Thing FindThingInShop(Map map, Zone_Shop shop, System.Func<Thing, bool> predicate)
-        {
-            if (map == null || shop?.Cells == null || predicate == null) return null;
-            for (int i = 0; i < shop.Cells.Count; i++)
-            {
-                List<Thing> things = map.thingGrid.ThingsListAt(shop.Cells[i]);
-                for (int j = 0; j < things.Count; j++)
-                {
-                    Thing thing = things[j];
-                    if (thing != null && !thing.Destroyed && predicate(thing))
-                        return thing;
-                }
-            }
-            return null;
+            Thing seat = shop.ThingsInShop.FirstOrDefault(thing => thing.def?.building?.isSittable == true);
+            return seat ?? RestaurantOrderCreationUtility.FindOrderCounter(shop);
         }
 
         //在目标附近查找可站立且可到达的店内格。

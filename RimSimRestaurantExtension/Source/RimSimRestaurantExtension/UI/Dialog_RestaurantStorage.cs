@@ -6,7 +6,6 @@ using RimSimRestaurantExtension.Buildings;
 using RimSimRestaurantExtension.Inventory;
 using RimSimRestaurantExtension.Tool;
 using SimManagementLib.Api;
-using SimManagementLib.SimMapComp;
 using SimManagementLib.SimThingComp;
 using UnityEngine;
 using Verse;
@@ -60,10 +59,11 @@ namespace RimSimRestaurantExtension.UI
                     new[] { cabinet.CountTotalStored() + " / " + cabinet.MaxTotalCapacity,
                         SimTranslation.T("RSR.UI.ItemCount", (cabinet.CountTotalPendingIn(false)).Named("count")), SimTranslation.T("RSR.UI.ItemCount", (total).Named("count")) }, rect.height < 580f) + 10f;
                 string status = cabinet.IsRefrigerator ? cabinet.IsCooling ? SimTranslation.T("RSR.UI.CoolingHint") : SimTranslation.T("RSR.UI.UnpoweredCoolingHint") : SimTranslation.T("RSR.UI.SaleStockStatus");
-                if (!cabinet.RestockSourceIssue.NullOrEmpty()) status += "\n" + cabinet.RestockSourceIssue;
+                string sourceIssue = cabinet.RestockSourceIssue;
+                if (!sourceIssue.NullOrEmpty()) status += "\n" + sourceIssue;
                 float statusHeight = ShopUiVisualUtility.NoticeHeight(status, rect.width);
                 ShopUiVisualUtility.DrawNotice(new Rect(0, y, rect.width, statusHeight), status,
-                    cabinet.IsRefrigerator && !cabinet.IsCooling || !cabinet.RestockSourceIssue.NullOrEmpty());
+                    cabinet.IsRefrigerator && !cabinet.IsCooling || !sourceIssue.NullOrEmpty());
                 y += statusHeight + 8f;
                 float registerWidth = Mathf.Max(140f, Text.CalcSize(SimTranslation.T("RSR.UI.RegisterProduct")).x + 24f);
                 string next = ShopUiVisualUtility.DrawSearchField(new Rect(0, y, rect.width - registerWidth - 8f, h), search, SimTranslation.T("RSR.UI.SearchStock"));
@@ -98,10 +98,18 @@ namespace RimSimRestaurantExtension.UI
                     over ? SimTranslation.T("RSR.UI.StockOverCapacity") : SimTranslation.T("RSR.UI.StockSaveHint"),
                     over ? RestaurantUiStyle.Warning : RestaurantUiStyle.MutedText);
                 float bottom = rect.height - h;
-                if (RestaurantUiStyle.DrawSecondaryButton(new Rect(0, bottom, 170f, h), SimTranslation.T("RSR.UI.RestockSavedTargets")))
-                    foreach (var item in cabinet.ActiveDefs) cabinet.Map.GetComponent<MapComponent_RestockTaskQueue>().ActivateRestockCycle(cabinet, item);
-                if (RestaurantUiStyle.DrawSecondaryButton(new Rect(rect.width - 266f, bottom, 106f, h), SimTranslation.T("RSR.UI.Cancel"))) Close();
-                if (RestaurantUiStyle.DrawPrimaryButton(new Rect(rect.width - 150f, bottom, 150f, h), SimTranslation.T("RSR.UI.SaveStock"), !over)) Save();
+                string restockLabel = SimTranslation.T("RSR.UI.RestockSavedTargets");
+                string cancelLabel = SimTranslation.T("RSR.UI.Cancel");
+                string saveLabel = SimTranslation.T("RSR.UI.SaveStock");
+                float restockW = Mathf.Clamp(Text.CalcSize(restockLabel).x + 24f, 150f, rect.width * 0.42f);
+                float saveW = Mathf.Clamp(Text.CalcSize(saveLabel).x + 26f, 130f, rect.width * 0.28f);
+                float cancelW = Mathf.Clamp(Text.CalcSize(cancelLabel).x + 24f, 92f, rect.width * 0.2f);
+                Rect restockRect = new Rect(0, bottom, restockW, h);
+                if (RestaurantUiStyle.DrawSecondaryButton(restockRect, restockLabel))
+                    SimShopUiApi.RequestSavedRestock(cabinet);
+                TooltipHandler.TipRegion(restockRect, SimTranslation.T("RSR.UI.RestockSavedTargetsTip"));
+                if (RestaurantUiStyle.DrawSecondaryButton(new Rect(rect.width - saveW - cancelW - 10f, bottom, cancelW, h), cancelLabel)) Close();
+                if (RestaurantUiStyle.DrawPrimaryButton(new Rect(rect.width - saveW, bottom, saveW, h), saveLabel, !over)) Save();
             }
         }
 

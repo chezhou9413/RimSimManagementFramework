@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RSMF.Shelves.Title>{shop} · 货架总览与定价</RSMF.Shelves.Title>
+  <RSMF.Shelves.Details>单柜管理</RSMF.Shelves.Details>
+  <RSMF.Shelves.Stock>库存 / 状态</RSMF.Shelves.Stock>
+  <RSMF.Shelves.ModeButton>定价方式：{mode} ▾</RSMF.Shelves.ModeButton>
+  <RSMF.Shelves.Fixed>固定单价</RSMF.Shelves.Fixed>
+  <RSMF.Shelves.Multiplier>市价 × 倍率</RSMF.Shelves.Multiplier>
+  <RSMF.Shelves.Market>随实物市价</RSMF.Shelves.Market>
+  <RSMF.Shelves.Input.Silver>银币</RSMF.Shelves.Input.Silver>
+  <RSMF.Shelves.Input.Multiplier>倍率 ×</RSMF.Shelves.Input.Multiplier>
+  <RSMF.Shelves.Placeholder.Silver>不小于 1</RSMF.Shelves.Placeholder.Silver>
+  <RSMF.Shelves.Placeholder.Multiplier>如 1.2</RSMF.Shelves.Placeholder.Multiplier>
+  <RSMF.Shelves.FixedHelp>勾选要改价的商品，填写以银为单位的基础单价（不小于 1）。</RSMF.Shelves.FixedHelp>
+  <RSMF.Shelves.MultiplierHelp>品质商品按实物市价取整计算，其他货架按品种基础市价取整计算。勾选新货倍率可用于后续上架。</RSMF.Shelves.MultiplierHelp>
+  <RSMF.Shelves.MarketHelp>勾选使用销售组件的货架商品，恢复按每件实物的市价报价。</RSMF.Shelves.MarketHelp>
+  <RSMF.Shelves.SelectAll>全选或清除当前筛选内可改价的条目</RSMF.Shelves.SelectAll>
+  <RSMF.Shelves.SelectShelf>全选或清除此货架下当前可改价的条目</RSMF.Shelves.SelectShelf>
+  <RSMF.Shelves.Apply>应用到选中项 ({count})</RSMF.Shelves.Apply>
+  <RSMF.Shelves.ApplyTip.SelectItems>请先勾选至少一项可改价的商品。</RSMF.Shelves.ApplyTip.SelectItems>
+  <RSMF.Shelves.ApplyTip.EnterPrice>请输入不小于 1 的单价（银）。</RSMF.Shelves.ApplyTip.EnterPrice>
+  <RSMF.Shelves.AppliedAll>已更新 {count} 项定价。</RSMF.Shelves.AppliedAll>
+  <RSMF.Shelves.Applied>已更新 {count} 项定价，跳过 {skipped} 项期间发生变化的条目。</RSMF.Shelves.Applied>
+  <RSMF.Shelves.Hint.EmptyShelf>暂无已上架商品，请点击右侧“单柜管理”添加。</RSMF.Shelves.Hint.EmptyShelf>
+  <RSMF.Shelves.Hint.NotSelfService>此货柜不参与自助货架定价，请点击右侧“单柜管理”配置。</RSMF.Shelves.Hint.NotSelfService>
+  <RSMF.Shelves.Disabled.Reserved>顾客已预订，结账前不可改价。</RSMF.Shelves.Disabled.Reserved>
+  <RSMF.Shelves.Disabled.FutureOnlyMultiplier>“新上架商品的市价倍率”仅在“市价 × 倍率”模式下可编辑。</RSMF.Shelves.Disabled.FutureOnlyMultiplier>
+  <RSMF.Shelves.Disabled.MarketOnlyStorageSales>仅开启货柜销售的仓储货架支持随实物市价报价。</RSMF.Shelves.Disabled.MarketOnlyStorageSales>
+  <RSMF.Shelves.Disabled.MissingSource>无法定位该槽位对应的实物，暂时不能按实际市价计算。</RSMF.Shelves.Disabled.MissingSource>
+  <RSMF.Shelves.FutureMultiplier>新上架商品的市价倍率</RSMF.Shelves.FutureMultiplier>
+  <RSMF.Shelves.FutureMultiplierTip>后续新上架（手动或自动）的商品默认按 实物市价 × 倍率 取整定价。例如 1 表示原价，1.2 表示溢价 20%（上限 1000）。</RSMF.Shelves.FutureMultiplierTip>
+  <RSMF.Shelves.AutoRules>自动上架规则</RSMF.Shelves.AutoRules>
+  <RSMF.Shelves.AutoOn>自动上架 · 已启用</RSMF.Shelves.AutoOn>
+  <RSMF.Shelves.AutoEnable>自动把符合筛选的实物补入空槽</RSMF.Shelves.AutoEnable>
+  <RSMF.Shelves.AutoDisableNotice>关闭自动上架会释放尚未开始搬运的自动待上架商品。</RSMF.Shelves.AutoDisableNotice>
+  <RSMF.Shelves.AutoRulesTipOff>配置按品类、品质与耐久自动补入空槽的规则。\n当前新货市价倍率：× {multiplier}</RSMF.Shelves.AutoRulesTipOff>
+  <RSMF.Shelves.AutoRulesTipOn>自动上架已启用\n允许品种：{defs} 种\n品质范围：{quality}\n耐久范围：{hp}\n新货市价倍率：× {multiplier}</RSMF.Shelves.AutoRulesTipOn>
+  <RSMF.Shelves.AutoRulesTipExcluded>已跳过手动下架物品：{count} 件（关闭重开规则或手动点 + 可恢复）</RSMF.Shelves.AutoRulesTipExcluded>
+  <RSMF.Shelves.ChooseItems>请选择允许上架的物品</RSMF.Shelves.ChooseItems>
+  <RSMF.Shelves.EnterMultiplier>请输入大于 0 且不超过 1000 的市价倍率</RSMF.Shelves.EnterMultiplier>
+</LanguageData>

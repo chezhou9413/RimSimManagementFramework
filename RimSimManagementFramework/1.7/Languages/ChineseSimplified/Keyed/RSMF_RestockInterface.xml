@@ -24,14 +24,19 @@
   <RSMF.RestockPanel.Limits>需求 {demand}/8  派工 {dispatch}/4\n员工 {staff}/4  查询 {reach}/4</RSMF.RestockPanel.Limits>
   <RSMF.RestockPanel.Omitted>剩余省略: {count}</RSMF.RestockPanel.Omitted>
   <RSMF.RestockReason.StaffNotAllowed>当前员工无权执行该货柜补货</RSMF.RestockReason.StaffNotAllowed>
-  <RSMF.RestockReason.LinkedSourceEmpty>绑定货源没有可用于补货的物资</RSMF.RestockReason.LinkedSourceEmpty>
+  <RSMF.RestockReason.NoEligibleSupply>当前没有符合条件的补货物资</RSMF.RestockReason.NoEligibleSupply>
+  <RSMF.Restock.NoSavedTargets>请先启用要补货的品种，设置大于 0 的目标数量并保存。</RSMF.Restock.NoSavedTargets>
+  <RSMF.Restock.TargetsCovered>现有库存和在途货物已覆盖全部已保存目标。</RSMF.Restock.TargetsCovered>
+  <RSMF.Restock.MissingItem>缺少可用的{item}。请确认货源未禁用，且不在已开启货柜销售的货架上。</RSMF.Restock.MissingItem>
+  <RSMF.Restock.NoFreeCapacity>柜内库存和在途货物已占满容量。</RSMF.Restock.NoFreeCapacity>
+  <RSMF.Restock.NoDeliveryRoom>货架没有可接收{item}的空位，或送货位置已被预约。</RSMF.Restock.NoDeliveryRoom>
   <RSMF.RestockReason.WaitCabinetReach>等待货柜可达查询预算</RSMF.RestockReason.WaitCabinetReach>
   <RSMF.RestockReason.CabinetUnreachable>当前员工无法到达货柜</RSMF.RestockReason.CabinetUnreachable>
   <RSMF.RestockReason.InTransit>等待途中补货</RSMF.RestockReason.InTransit>
   <RSMF.RestockReason.WaitSourceSearch>等待货源区域搜索预算</RSMF.RestockReason.WaitSourceSearch>
-  <RSMF.RestockReason.BulkSourceUnavailable>没有当前员工可用的普通货源</RSMF.RestockReason.BulkSourceUnavailable>
+  <RSMF.RestockReason.BulkSourceUnavailable>有{item}货源，但该小人无法取货。请检查货物的禁用标记、搬运预约和通路。</RSMF.RestockReason.BulkSourceUnavailable>
   <RSMF.RestockReason.WaitDeepSearch>等待深度货源搜索</RSMF.RestockReason.WaitDeepSearch>
-  <RSMF.RestockReason.NoCarryCapacity>当前员工可搬运数量为 0</RSMF.RestockReason.NoCarryCapacity>
+  <RSMF.RestockReason.NoCarryCapacity>该小人无法搬运{item}。</RSMF.RestockReason.NoCarryCapacity>
   <RSMF.RestockReason.JobCreated>补货任务已创建，等待认领</RSMF.RestockReason.JobCreated>
   <RSMF.RestockReason.UniqueInProgress>专业补货任务执行中</RSMF.RestockReason.UniqueInProgress>
   <RSMF.RestockReason.UniqueNotSpawned>专业货源暂时不在地图上</RSMF.RestockReason.UniqueNotSpawned>

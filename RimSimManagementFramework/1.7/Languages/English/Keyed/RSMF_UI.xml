@@ -2,12 +2,11 @@
 <LanguageData>
   <RSMF.Zone.ShopArea>Shop area</RSMF.Zone.ShopArea>
   <RSMF.Designator.ZoneAddShop.Label>Create shop area</RSMF.Designator.ZoneAddShop.Label>
-  <RSMF.Designator.ZoneAddShop.Desc>Designate an area used for shop operations. Shop areas may cover buildings, but must be indoors and contain at least storage and a cash register.</RSMF.Designator.ZoneAddShop.Desc>
+  <RSMF.Designator.ZoneAddShop.Desc>Designate a shop area indoors or outdoors. Include a cash register and a display or service facility. Several stalls in the same area can share a register.</RSMF.Designator.ZoneAddShop.Desc>
   <RSMF.Zone.OpenStatus.ManuallyClosed>The shop is manually closed.</RSMF.Zone.OpenStatus.ManuallyClosed>
   <RSMF.Zone.OpenStatus.OutOfSchedule>Outside business hours: {schedule}.</RSMF.Zone.OpenStatus.OutOfSchedule>
   <RSMF.Zone.OpenStatus.Open>The shop is open.</RSMF.Zone.OpenStatus.Open>
   <RSMF.Zone.Validation.Empty>The area is empty.</RSMF.Zone.Validation.Empty>
-  <RSMF.Zone.Validation.OutdoorCells>Part of the shop is outdoors. Check its roof and walls, or adjust the shop area.</RSMF.Zone.Validation.OutdoorCells>
   <RSMF.Zone.Validation.MissingStorageOrService>Missing a sales facility. Place a goods cabinet or a service building.</RSMF.Zone.Validation.MissingStorageOrService>
   <RSMF.Zone.Validation.MissingCashRegister>Missing cash register.</RSMF.Zone.Validation.MissingCashRegister>
   <RSMF.Zone.Validation.Valid>Shop facilities are valid.</RSMF.Zone.Validation.Valid>
@@ -1164,7 +1163,7 @@
   <RSMF.Business.Tutorial.QA.AfterImage>Additionally, it's also possible that your character's needs in other areas are too low, such as food, leading them to engage in other activities. In such cases, waiting for a moment usually resolves the issue.</RSMF.Business.Tutorial.QA.AfterImage>
 
   <RSMF.Business.Tutorial.StartBusiness.Title>How to start business</RSMF.Business.Tutorial.StartBusiness.Title>
-  <RSMF.Business.Tutorial.StartBusiness.BeforeImage>First designate an indoor shop area, then place at least one storage building and one cash register inside it. A shop will not become valid if the area is empty, outdoors, or missing core facilities.</RSMF.Business.Tutorial.StartBusiness.BeforeImage>
+  <RSMF.Business.Tutorial.StartBusiness.BeforeImage>Designate a shop area around a storefront or outdoor stalls. Include a cash register and a display. Stalls in one continuous shop area can share a register. For independent stalls, give each one its own area and register.</RSMF.Business.Tutorial.StartBusiness.BeforeImage>
   <RSMF.Business.Tutorial.StartBusiness.AfterImage>Open storage management to configure sale goods, target stock, and prices, then use shop management to set business hours and staff. When the facilities are valid, the shop is within business hours, and it is not manually closed, customers will start visiting.\nPlease note that if there are any hostile objects or assaults exceeding 1000 points in your current map, including those in the fog of war, the shop will be unable to operate normally.</RSMF.Business.Tutorial.StartBusiness.AfterImage>
 
   <RSMF.Business.Tutorial.CloseUi.Title>How to close UI</RSMF.Business.Tutorial.CloseUi.Title>
@@ -1172,7 +1171,7 @@
   <RSMF.Business.Tutorial.CloseUi.AfterImage>Shop, storage, staff, sign, and other dialogs can be closed with the top-right X or Esc. Some configuration windows have save buttons, so save changes first if you want to keep them.</RSMF.Business.Tutorial.CloseUi.AfterImage>
 
   <RSMF.Business.Tutorial.StorageManagement.Title>How to manage storage</RSMF.Business.Tutorial.StorageManagement.Title>
-  <RSMF.Business.Tutorial.StorageManagement.BeforeImage>Select a shelf and click 'Shelf Management' below to stock items. You can switch between different product categories on the left, but each shelf can only hold items of the same category.</RSMF.Business.Tutorial.StorageManagement.BeforeImage>
+  <RSMF.Business.Tutorial.StorageManagement.BeforeImage>Open Shelf Management from a shop in Operations to set prices across its shelves. Use Manage shelf to change listings or stock targets. Quality shelves also have auto-stocking rules for item type, quality and condition.</RSMF.Business.Tutorial.StorageManagement.BeforeImage>
   <RSMF.Business.Tutorial.StorageManagement.AfterImage>You can copy these settings to other shelves of the same kind.\nAutomatic restocking starts when stock on hand plus incoming stock is below the target and at or below the restock threshold. Set the threshold to 0 to wait until the item sells out.</RSMF.Business.Tutorial.StorageManagement.AfterImage>
 
   <RSMF.Business.Tutorial.HotRegisteringItems.Title>How to hot register items</RSMF.Business.Tutorial.HotRegisteringItems.Title>
@@ -1183,7 +1182,7 @@
   <RSMF.Business.Tutorial.OperatingHours.BeforeImage>Select the designated shop area, click the shop management below, then click the operating hours on the left to manage the business schedule. The default is 24-hour operation.</RSMF.Business.Tutorial.OperatingHours.BeforeImage>
 
   <RSMF.Business.Tutorial.CustomerReviewFeature.Title>How to use customer review feature</RSMF.Business.Tutorial.CustomerReviewFeature.Title>
-  <RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>Enter the MOD settings interface, check the 'Enable Customer Review Feature' option, debug and connect the API, then restart the game.\nSelect the 'Business Management' option at the bottom navigation bar to find the customer review menu. Click to enter and view the reviews given by customers after enabling this feature.</RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>
+  <RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>Open Customer reviews in Business Management to read saved reviews and reviews from gameplay. To generate AI reviews, open LLM settings from the page, turn on the shared LLM and customer reviews, and enter your provider’s connection details.</RSMF.Business.Tutorial.CustomerReviewFeature.BeforeImage>
   <RSMF.Business.Tutorial.CustomerReviewFeature.AfterImage>If you check the 'Enable Heavy Mode' option, it will significantly increase TOKEN consumption and improve performance, while adding a feature to respond to customer reviews.</RSMF.Business.Tutorial.CustomerReviewFeature.AfterImage>
 
   <RSMF.Business.Tutorial.CustomizableItemsAndCustomerTypes.Title>How to use customizable items and customer types</RSMF.Business.Tutorial.CustomizableItemsAndCustomerTypes.Title>

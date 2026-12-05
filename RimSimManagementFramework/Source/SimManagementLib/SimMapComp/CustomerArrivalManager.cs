@@ -529,7 +529,6 @@ namespace SimManagementLib.SimMapComp
 
             IReadOnlyList<Building_CashRegister> registers = ShopDataUtility.GetCashRegisterSnapshotInZone(shop);
             List<IntVec3> registerServiceCells = new List<IntVec3>();
-            HashSet<Room> publicRooms = new HashSet<Room>();
             for (int i = 0; i < registers.Count; i++)
             {
                 Building_CashRegister register = registers[i];
@@ -537,8 +536,6 @@ namespace SimManagementLib.SimMapComp
                 IntVec3 serviceCell = CheckoutQueueCellUtility.FindServiceCell(register, null);
                 if (!serviceCell.IsValid || !serviceCell.InBounds(map) || !serviceCell.Standable(map)) continue;
                 registerServiceCells.Add(serviceCell);
-                Room room = serviceCell.GetRoom(map);
-                if (room != null) publicRooms.Add(room);
             }
             if (registerServiceCells.Count > 0)
             {
@@ -565,7 +562,8 @@ namespace SimManagementLib.SimMapComp
                 if (!cell.IsValid || !cell.InBounds(map) || !cell.Standable(map)) continue;
                 fallbackCells.Add(cell);
                 Room room = cell.GetRoom(map);
-                if (room != null && (publicRooms.Contains(room) || !room.ContainedBeds.Any()))
+                //与地图边缘连通的摊区是公共空间，远处的露天床不会把它当成客房。
+                if (room != null && (room.TouchesMapEdge || !room.ContainedBeds.Any()))
                     publicCells.Add(cell);
             }
             if (publicCells.Count > 0)

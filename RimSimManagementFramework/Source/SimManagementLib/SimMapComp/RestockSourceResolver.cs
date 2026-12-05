@@ -39,6 +39,13 @@ namespace SimManagementLib.SimMapComp
             unresolvedExactThingIds.Remove(thing.thingIDNumber);
         }
 
+        //最后一个槽位释放货源后解除索引引用，长期自动补货只保留待搬运物品。
+        public void ForgetExactThing(int thingId)
+        {
+            exactThingsById.Remove(thingId);
+            unresolvedExactThingIds.Remove(thingId);
+        }
+
         //按编号解析专业货源，未命中时把多个编号合并到一次地图扫描中。
         public Thing ResolveExactThing(int thingId, bool allowBatchScan, out bool confirmedDestroyed)
         {
@@ -112,18 +119,15 @@ namespace SimManagementLib.SimMapComp
                     30);
             }
 
-            return GenClosest.ClosestThingReachable(
+            //近距区域已经查过，深搜直接检查地图上该品种的实际堆叠及可达性。
+            return GenClosest.ClosestThing_Global_Reachable(
                 pawn.Position,
                 map,
-                ThingRequest.ForDef(thingDef),
+                candidates,
                 PathEndMode.ClosestTouch,
                 TraverseParms.For(pawn, Danger.Deadly),
                 9999f,
-                validator,
-                candidates,
-                0,
-                30,
-                true);
+                validator);
         }
 
         //清空全部运行时货源索引。

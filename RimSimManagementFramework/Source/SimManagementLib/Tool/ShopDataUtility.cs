@@ -50,6 +50,7 @@ namespace SimManagementLib.Tool
                                 Config = new GoodsItemData { enabled = true, count = 1, price = Mathf.Max(1f, slot.price) }
                             };
                         }
+                        aggregatedData[uniqueThing.def].IncludeListingPrice(slot.price);
                     }
                     continue;
                 }
@@ -64,6 +65,7 @@ namespace SimManagementLib.Tool
                         if (aggregatedData.TryGetValue(def, out var status)) status.CurrentStock += count;
                         else aggregatedData[def] = new ShopItemStatus { Def = def, CurrentStock = count,
                             Config = physical.Rule(def)?.Copy() ?? new GoodsItemData { enabled = true, count = 0 } };
+                        aggregatedData[def].IncludeListingPrice(physical.Rule(def)?.price ?? 0f);
                     }
                     continue;
                 }
@@ -90,6 +92,7 @@ namespace SimManagementLib.Tool
                             CurrentStock = stock
                         };
                     }
+                    aggregatedData[td].IncludeListingPrice(config.price);
                 }
             }
 

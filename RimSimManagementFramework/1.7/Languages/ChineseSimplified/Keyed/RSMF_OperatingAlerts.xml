@@ -2,7 +2,6 @@
 <LanguageData>
   <RSMF.Settings.ShowShopOperatingAlerts>显示商店经营受阻警报</RSMF.Settings.ShowShopOperatingAlerts>
   <RSMF.Settings.ShowShopOperatingAlertsTip>在屏幕右侧显示营业时间内的设施、收银、商品和服务问题。悬停查看原因，点击定位。默认开启；手动停业、非营业时间和正常满座不提示。</RSMF.Settings.ShowShopOperatingAlertsTip>
-  <RSMF.Alert.Shop.Label.Outdoor>商店部分区域在室外</RSMF.Alert.Shop.Label.Outdoor>
   <RSMF.Alert.Shop.Label.MissingRegister>商店缺少收银台</RSMF.Alert.Shop.Label.MissingRegister>
   <RSMF.Alert.Shop.Label.MissingSalesFacility>商店缺少营业设施</RSMF.Alert.Shop.Label.MissingSalesFacility>
   <RSMF.Alert.Shop.Label.Cashier>收银台无人值守</RSMF.Alert.Shop.Label.Cashier>

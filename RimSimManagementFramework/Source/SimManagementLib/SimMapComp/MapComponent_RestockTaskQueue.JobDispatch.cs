@@ -130,29 +130,41 @@ namespace SimManagementLib.SimMapComp
                     JobFailReason.Is("RSMF.Restock.Forced.NoAccess".Translate());
                 return null;
             }
-            bool hasShortfall = false;
+            int storageId = storage.Host.thingIDNumber;
+            var targets = configurationIndex.GetItems(storageId);
+            ThingDef missingSupply = null;
+            string workerIssue = null;
+            bool capacityBlocked = false;
             int now = Find.TickManager?.TicksGame ?? 0;
-            foreach (ThingDef thingDef in storage.ActiveDefs)
+            foreach (var settings in targets)
             {
-                if (thingDef == null)
-                    continue;
-                int target = storage.GetTargetCount(thingDef);
+                ThingDef thingDef = settings.ThingDef;
                 int stored = storage.CountStored(thingDef);
-                int needed = CalculateBulkAvailable(storage, thingDef, target, stored);
+                int needed = CalculateBulkAvailable(storage, thingDef, settings.TargetCount, stored);
                 if (needed <= 0)
+                {
+                    if (forced && settings.TargetCount - stored > leases.CountPending(storageId, thingDef))
+                        capacityBlocked = true;
                     continue;
-                hasShortfall = true;
+                }
                 if (!sourceResolver.HasPotentialBulkSupply(storage, thingDef))
+                {
+                    missingSupply ??= thingDef;
                     continue;
-                Job job = TryCreateBulkJob(pawn, storage, thingDef, needed, now, ignoreBudget: true, forced: forced, out _, out _, out _);
+                }
+                Job job = TryCreateBulkJob(pawn, storage, thingDef, needed, now, ignoreBudget: true, forced: forced, out _, out string reason, out _);
                 if (job != null)
                     return job;
+                workerIssue ??= reason;
             }
             if (forced)
             {
-                JobFailReason.Is((hasShortfall
-                    ? "RSMF.Restock.Forced.NoSupply"
-                    : "RSMF.Restock.Forced.AtTarget").Translate());
+                string issue = storage.RestockSourceIssue;
+                if (!issue.NullOrEmpty()) JobFailReason.Is(issue);
+                else if (workerIssue != null) JobFailReason.Is(workerIssue);
+                else if (missingSupply != null) JobFailReason.Is(SimTranslation.T("RSMF.Restock.MissingItem", missingSupply.LabelCap.Named("item")));
+                else if (capacityBlocked) JobFailReason.Is(SimTranslation.T("RSMF.Restock.NoFreeCapacity"));
+                else JobFailReason.Is(SimTranslation.T(targets.Count == 0 ? "RSMF.Restock.NoSavedTargets" : "RSMF.Restock.TargetsCovered"));
             }
             return null;
         }
@@ -213,7 +225,8 @@ namespace SimManagementLib.SimMapComp
                 && !sourceResolver.HasPotentialBulkSupply(storage, task.ThingDef))
             {
                 task.SupplyId = -1;
-                task.StateReason = storage.RestockSourceIssue.NullOrEmpty() ? SimTranslation.T("RSMF.RestockReason.LinkedSourceEmpty") : storage.RestockSourceIssue;
+                string issue = storage.RestockSourceIssue;
+                task.StateReason = issue.NullOrEmpty() ? SimTranslation.T("RSMF.RestockReason.NoEligibleSupply") : issue;
                 task.RetryTick = now + MissingSupplyRetryTicks;
                 failureScope = BuildFailureScope.GlobalRetry;
                 return null;
@@ -285,6 +298,7 @@ namespace SimManagementLib.SimMapComp
             int carryMax = pawn.carryTracker?.MaxStackSpaceEver(thingDef) ?? 0;
             if (carryMax <= 0)
             {
+                stateReason = SimTranslation.T("RSMF.RestockReason.NoCarryCapacity", thingDef.LabelCap.Named("item"));
                 failureScope = BuildFailureScope.PawnSpecific;
                 return null;
             }
@@ -305,8 +319,10 @@ namespace SimManagementLib.SimMapComp
             }
             if (supply == null)
             {
-                stateReason = deepSearched ? SimTranslation.T("RSMF.RestockReason.BulkSourceUnavailable") : SimTranslation.T("RSMF.RestockReason.WaitDeepSearch");
-                failureScope = BuildFailureScope.GlobalRetry;
+                stateReason = deepSearched ? SimTranslation.T("RSMF.RestockReason.BulkSourceUnavailable", thingDef.LabelCap.Named("item"))
+                    : SimTranslation.T("RSMF.RestockReason.WaitDeepSearch");
+                //货源存在时，一名员工的通路或预约失败仍允许其他员工接单。
+                failureScope = deepSearched ? BuildFailureScope.PawnSpecific : BuildFailureScope.GlobalRetry;
                 return null;
             }
 
@@ -320,7 +336,8 @@ namespace SimManagementLib.SimMapComp
             int amount = Math.Min(needed, Math.Min(carryMax, availableSupply));
             if (amount <= 0)
             {
-                stateReason = SimTranslation.T("RSMF.RestockReason.NoCarryCapacity");
+                stateReason = availableSupply <= 0 ? SimTranslation.T("RSMF.RestockReason.NoEligibleSupply")
+                    : SimTranslation.T("RSMF.Restock.NoDeliveryRoom", thingDef.LabelCap.Named("item"));
                 failureScope = BuildFailureScope.PawnSpecific;
                 return null;
             }

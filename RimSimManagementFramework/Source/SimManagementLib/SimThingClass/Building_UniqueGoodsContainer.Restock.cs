@@ -27,22 +27,48 @@ namespace SimManagementLib.SimThingClass
                 reason = SimTranslation.T("RSMF.UniqueGoods.Restock.Assigned");
                 return false;
             }
-            UniqueGoodsSlotData slot = uniqueSlots.FirstOrDefault(candidate => candidate != null
-                && !candidate.IsOccupied
-                && IsEligibleUniqueThingForSlot(source, candidate.index));
+            UniqueGoodsSlotData slot = FirstEmptySlotFor(source);
+            MapComponent_RestockTaskQueue queue = Map.GetComponent<MapComponent_RestockTaskQueue>();
+            if (slot == null)
+                slot = uniqueSlots.FirstOrDefault(candidate => candidate.automaticallyAssigned && candidate.HasPendingSource
+                    && !queue.IsUniqueRestockInProgress(this, candidate) && IsEligibleUniqueThingForSlot(source, candidate.index));
             if (slot == null)
             {
                 reason = SimTranslation.T("RSMF.UniqueGoods.Restock.Full");
                 return false;
             }
 
-            slot.pendingSourceThingId = source.thingIDNumber;
-            slot.pendingSourceLabel = source.LabelCapNoCount;
-            slot.price = Mathf.Max(1f, source.MarketValue);
-            MapComponent_RestockTaskQueue queue = Map?.GetComponent<MapComponent_RestockTaskQueue>();
-            queue?.RememberUniqueSource(source);
+            if (!TryGetNewGoodsPrice(source, out float price))
+            {
+                reason = SimTranslation.T("RSMF.UniqueGoods.Pricing.Invalid");
+                return false;
+            }
+            ClearAutomaticExclusion(source.thingIDNumber);
+            AssignPendingSource(slot, source, price, false);
             NotifyUniqueSlotsChanged("玩家指定专业货源");
             return true;
+        }
+
+        //选择与实物类型相符的空槽，兼容衣帽架各自的专用位置。
+        private UniqueGoodsSlotData FirstEmptySlotFor(Thing source)
+            => uniqueSlots.FirstOrDefault(slot => !slot.IsOccupied && IsEligibleUniqueThingForSlot(source, slot.index));
+
+        //手选与自动上架共用实物指派，调用方统一通知本次变动。
+        private static void AssignPendingSource(UniqueGoodsSlotData slot, Thing source, float price, bool automatic)
+        {
+            slot.pendingSourceThingId = source.thingIDNumber;
+            slot.pendingSourceLabel = source.LabelCapNoCount;
+            slot.pendingSource = source;
+            slot.automaticallyAssigned = automatic;
+            slot.price = price;
+        }
+
+        //优先取回指派的实物引用，只有以编号保存的来源才需要查询地图索引。
+        internal Thing GetPendingThing(UniqueGoodsSlotData slot)
+        {
+            if (!slot.HasPendingSource) return null;
+            Thing source = slot.pendingSource ??= UniqueGoodsUtility.FindSource(Map, slot.pendingSourceThingId, this);
+            return source?.Destroyed == false && source.MapHeld == Map ? source : null;
         }
 
         //判断来源是否已被地图协调器中的任一专业槽位指派。
@@ -122,8 +148,7 @@ namespace SimManagementLib.SimThingClass
             UniqueGoodsSlotData slot = GetUniqueSlot(slotIndex);
             if (slot == null || slot.pendingSourceThingId != sourceThingId)
                 return;
-            slot.pendingSourceThingId = -1;
-            slot.pendingSourceLabel = "";
+            slot.Clear();
             NotifyUniqueSlotsChanged("专业货源确认销毁");
         }
 

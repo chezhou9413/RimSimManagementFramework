@@ -17,21 +17,16 @@ namespace SimManagementLib.Alerts
         //同时列出独立的缺失条件，主动关店时保持安静。
         public static void Collect(Zone_Shop shop, List<ShopOperatingIssue> issues)
         {
-            if (shop.Cells.Count == 0 || !shop.GetSchedule().IsOpenNow(shop.Map)) return;
-            shop.ReadShopFacilityConditions(out bool hasSalesFacility, out bool hasCashRegister, out IntVec3 outdoorCell);
+            if (shop?.Map == null || shop.Cells.Count == 0 || !shop.GetSchedule().IsOpenNow(shop.Map)) return;
+            shop.ReadShopFacilityConditions(out bool hasSalesFacility, out bool hasCashRegister);
             GlobalTargetInfo shopTarget = new GlobalTargetInfo(shop.Cells[0], shop.Map);
-            if (outdoorCell.IsValid)
-            {
-                issues.Add(new ShopOperatingIssue(shop, "Outdoor", SimTranslation.T("RSMF.Zone.Validation.OutdoorCells"),
-                    new GlobalTargetInfo(outdoorCell, shop.Map), delay: false));
-            }
             if (!hasCashRegister)
                 issues.Add(new ShopOperatingIssue(shop, "MissingRegister", SimTranslation.T("RSMF.Zone.Validation.MissingCashRegister"), shopTarget, delay: false));
             if (!hasSalesFacility)
                 issues.Add(new ShopOperatingIssue(shop, "MissingSalesFacility", SimTranslation.T("RSMF.Zone.Validation.MissingStorageOrService"), shopTarget, delay: false));
 
             //未满足营业条件时，员工不会到岗；只报告独立设施问题，避免追加派生缺员提示。
-            if (outdoorCell.IsValid || !hasCashRegister || !hasSalesFacility) return;
+            if (!hasCashRegister || !hasSalesFacility) return;
 
             var registers = ShopDataUtility.GetCashRegisterSnapshotInZone(shop);
             if (!registers.Any(register => register.IsManned))

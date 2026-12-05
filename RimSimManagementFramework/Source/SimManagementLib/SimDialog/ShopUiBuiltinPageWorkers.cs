@@ -49,22 +49,10 @@ namespace SimManagementLib.SimDialog
         }
     }
 
-    /// <summary>
-    /// 绘制内置评价页，负责在 AI 配置可用时显示顾客评价页面。
-    /// </summary>
+    //显示存档中的全部顾客评价，来源包括经营玩法和 AI 点评。
     public class BusinessPageWorker_Reviews : BusinessManagerPageWorker
     {
-        /// <summary>
-        /// 判断评价页是否具备显示条件。
-        /// </summary>
-        public override bool CanShow(ShopUiContext context)
-        {
-            return base.CanShow(context) && SimManagementLibMod.Settings?.HasValidReviewAiConfig() == true;
-        }
-
-        /// <summary>
-        /// 绘制评价页主体。
-        /// </summary>
+        //绘制评价列表和 AI 点评状态。
         public override void DrawBusinessPage(Rect rect, BusinessManagerUiContext context)
         {
             context?.Window?.ApiDrawCustomerReviewsPage(rect);

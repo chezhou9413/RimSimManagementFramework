@@ -191,7 +191,7 @@ namespace RimSimRestaurantExtension.Debug
             }
         }
 
-        //生成封闭墙体和南侧入口，职责是让全部商店区格子满足室内营业条件。
+        //为样板餐厅建造外墙并留出南侧入口。
         private static bool BuildRoomShell(Map map, CellRect outer, ThingDef wallDef, ThingDef doorDef)
         {
             IntVec3 doorCell = outer.GetCenterCellOnEdge(Rot4.South);
@@ -204,7 +204,7 @@ namespace RimSimRestaurantExtension.Debug
             return true;
         }
 
-        //铺设地板和人工屋顶，职责是构成可营业且不会受天气影响的室内空间。
+        //为样板餐厅铺设地板和屋顶。
         private static void SetFloorAndRoof(Map map, CellRect inner, TerrainDef floorDef)
         {
             foreach (IntVec3 cell in inner.Cells)

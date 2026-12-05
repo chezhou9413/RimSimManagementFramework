@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
-using SimManagementLib.SimMapComp;
 using SimManagementLib.SimThingComp;
 using SimManagementLib.Tool;
 using UnityEngine;
@@ -65,7 +64,7 @@ namespace SimManagementLib.SimDialog
             {
                 ThingDef def = manageRows[i];
                 GoodsItemData rule = draft[def];
-                rule.price = Mathf.Max(1f, Mathf.Round(def.BaseMarketValue * multiplier));
+                rule.price = ThingComp_StorageSales.PriceAtMultiplier(def, multiplier);
                 rule.priceBuffer = rule.price.ToString("0.##");
             }
             dirty = true;
@@ -158,22 +157,6 @@ namespace SimManagementLib.SimDialog
                 ? SimTranslation.T("RSMF.StorageSales.PastePartial", applied.Named("applied"), skipped.Named("skipped"))
                 : SimTranslation.T("RSMF.StorageSales.PasteDone", applied.Named("applied"));
             Messages.Message(msg, MessageTypeDefOf.TaskCompletion, false);
-        }
-
-        //为已保存的补货目标立即激活补货周期。
-        private void TriggerSavedRestock()
-        {
-            MapComponent_RestockTaskQueue queue = sales.Host.Map?.GetComponent<MapComponent_RestockTaskQueue>();
-            if (queue == null) return;
-            int triggered = 0;
-            foreach (ThingDef def in sales.RestockDefs)
-            {
-                if (sales.GetTargetCount(def) <= 0) continue;
-                queue.ActivateRestockCycle(sales, def);
-                triggered++;
-            }
-            Messages.Message(SimTranslation.T("RSMF.StorageSales.RestockTriggered", triggered.Named("count")),
-                MessageTypeDefOf.TaskCompletion, false);
         }
 
         //规范化并提交草稿规则到宿主组件后关闭窗口。

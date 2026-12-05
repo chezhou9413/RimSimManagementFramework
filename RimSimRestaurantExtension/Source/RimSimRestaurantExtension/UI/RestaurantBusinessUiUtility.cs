@@ -1,6 +1,5 @@
 using SimManagementLib.Tool;
 using System.Collections.Generic;
-using System.Linq;
 using RimSimRestaurantExtension.GameComp;
 using RimSimRestaurantExtension.Models;
 using RimSimRestaurantExtension.Tool;
@@ -54,10 +53,7 @@ namespace RimSimRestaurantExtension.UI
         //判断商店是否包含餐厅点餐台，职责是避免普通零售店被统计为餐厅。
         public static bool IsRestaurantShop(Zone_Shop shop)
         {
-            if (shop?.Map == null || DefOfRefs.RSR_RestaurantOrderCounter == null) return false;
-            foreach (IntVec3 cell in shop.Cells)
-                if (cell.GetThingList(shop.Map).Any(thing => thing?.def == DefOfRefs.RSR_RestaurantOrderCounter)) return true;
-            return false;
+            return RestaurantOrderCreationUtility.FindOrderCounter(shop) != null;
         }
 
         //绘制空状态，职责是保持中文多行文本居中且不污染后续锚点。

@@ -13,6 +13,7 @@ namespace SimManagementLib.SimAI
         private Thing Source => job.GetTarget(TargetIndex.A).Thing;
         private Building_UniqueGoodsContainer Container => job.GetTarget(TargetIndex.B).Thing as Building_UniqueGoodsContainer;
         private int sourceThingId = -1;
+        internal int AssignedSourceId => sourceThingId;
         private bool leaseReleased;
         private bool installSucceeded;
         private bool preReservationsMade;

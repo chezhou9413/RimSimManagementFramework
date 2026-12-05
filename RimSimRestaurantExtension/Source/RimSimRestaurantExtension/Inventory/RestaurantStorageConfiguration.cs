@@ -21,7 +21,6 @@ namespace RimSimRestaurantExtension.Inventory
             }
             RestaurantBusinessAvailability.Reset();
             RestaurantMenuUtility.ResetSelections();
-            cabinet.NotifyInventoryChanged();
         }
     }
 }

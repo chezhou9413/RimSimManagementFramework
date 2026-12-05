@@ -2,12 +2,11 @@
 <LanguageData>
   <RSMF.Zone.ShopArea>商店区域</RSMF.Zone.ShopArea>
   <RSMF.Designator.ZoneAddShop.Label>划定商店区</RSMF.Designator.ZoneAddShop.Label>
-  <RSMF.Designator.ZoneAddShop.Desc>划定一个用于经营的商店区域。商店区域可以覆盖建筑，但必须在室内，且区域内至少放置货柜和收银台。</RSMF.Designator.ZoneAddShop.Desc>
+  <RSMF.Designator.ZoneAddShop.Desc>在室内或露天划定商店区，把收银台和货柜或服务设施划入区内。多个摊位可共用一个商店区和收银台。</RSMF.Designator.ZoneAddShop.Desc>
   <RSMF.Zone.OpenStatus.ManuallyClosed>商店已手动停业。</RSMF.Zone.OpenStatus.ManuallyClosed>
   <RSMF.Zone.OpenStatus.OutOfSchedule>当前不在营业时间内：{schedule}。</RSMF.Zone.OpenStatus.OutOfSchedule>
   <RSMF.Zone.OpenStatus.Open>商店正在营业中。</RSMF.Zone.OpenStatus.Open>
   <RSMF.Zone.Validation.Empty>区域为空。</RSMF.Zone.Validation.Empty>
-  <RSMF.Zone.Validation.OutdoorCells>商店有部分区域位于室外，请检查屋顶与围墙，或调整商店范围。</RSMF.Zone.Validation.OutdoorCells>
   <RSMF.Zone.Validation.MissingStorageOrService>缺少营业设施。放置货柜或服务建筑即可。</RSMF.Zone.Validation.MissingStorageOrService>
   <RSMF.Zone.Validation.MissingCashRegister>缺少收银台。</RSMF.Zone.Validation.MissingCashRegister>
   <RSMF.Zone.Validation.Valid>商店设施有效。</RSMF.Zone.Validation.Valid>
@@ -1145,7 +1144,7 @@
   <RSMF.Business.Tutorial.Empty>没有配置教程。</RSMF.Business.Tutorial.Empty>
   <RSMF.Business.Tutorial.ImageMissing>图片未找到</RSMF.Business.Tutorial.ImageMissing>
   <RSMF.Business.Tutorial.StartBusiness.Title>怎么开始经营</RSMF.Business.Tutorial.StartBusiness.Title>
-  <RSMF.Business.Tutorial.StartBusiness.BeforeImage>先划定一个室内商店区，并在区域里放置至少一个货柜和一个收银台。商店区域为空、在室外，或缺少核心设施时，商店不会进入有效经营状态。</RSMF.Business.Tutorial.StartBusiness.BeforeImage>
+  <RSMF.Business.Tutorial.StartBusiness.BeforeImage>用“划定商店区”圈出店面或露天摊位，把收银台和货柜放在区内。多个摊位划在同一个连续商店区内可以共用收银台。想让摊位独立经营，就分别划区，各放一台收银台。</RSMF.Business.Tutorial.StartBusiness.BeforeImage>
   <RSMF.Business.Tutorial.StartBusiness.AfterImage>打开货柜管理配置上架商品、目标库存和售价，再到商店管理里设置营业时间与店员。设施有效、商店处于营业时间并且没有手动停业时，顾客就会开始来店购物。</RSMF.Business.Tutorial.StartBusiness.AfterImage>
   <RSMF.Business.Tutorial.CloseUi.Title>怎么关闭 UI</RSMF.Business.Tutorial.CloseUi.Title>
   <RSMF.Business.Tutorial.CloseUi.BeforeImage>经商管理主界面可以按 Esc 关闭，也可以再次点击底部的经商管理主标签关闭。</RSMF.Business.Tutorial.CloseUi.BeforeImage>

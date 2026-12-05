@@ -300,45 +300,6 @@ namespace SimManagementLib.SimDialog
             return SimTranslation.T("RSMF.Business.Finance.Details", string.Join(SimTranslation.T("RSMF.Common.ListSeparator"), parts).Named("details"));
         }
 
-        //打开货柜选择菜单，职责是让用户选择要管理的具体设施。
-        private static void OpenStorageManagerMenu(IReadOnlyList<IShopStorage> storages)
-        {
-            if (storages.Count == 0)
-            {
-                Messages.Message(SimTranslation.T("RSMF.Business.Storage.NotFoundMessage"), MessageTypeDefOf.RejectInput, false);
-                return;
-            }
-
-            List<IShopStorage> ordered = storages
-                .Where(s => s != null && !s.Host.Destroyed)
-                .OrderBy(s => s.Host.thingIDNumber)
-                .ToList();
-            if (ordered.NullOrEmpty())
-            {
-                Messages.Message(SimTranslation.T("RSMF.Business.Storage.NotFoundMessage"), MessageTypeDefOf.RejectInput, false);
-                return;
-            }
-
-            if (ordered.Count == 1)
-            {
-                OpenStorageManager(ordered[0]);
-                return;
-            }
-
-            List<FloatMenuOption> options = new List<FloatMenuOption>();
-            for (int i = 0; i < ordered.Count; i++)
-            {
-                IShopStorage storage = ordered[i];
-                IShopStorage local = storage;
-                string label = SimTranslation.T("RSMF.Business.Storage.OptionLabel",
-                    (i + 1).Named("index"),
-                    local.Host.LabelCap.ToString().Named("label"));
-                options.Add(new FloatMenuOption(label, () => OpenStorageManager(local)));
-            }
-
-            Find.WindowStack.Add(new FloatMenu(options));
-        }
-
         //打开指定货柜的管理窗口，职责是尊重扩展提供的窗口策略。
         private static void OpenStorageManager(IShopStorage storage)
         {

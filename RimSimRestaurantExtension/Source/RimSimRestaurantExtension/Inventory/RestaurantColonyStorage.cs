@@ -1,21 +1,23 @@
 using System.Collections.Generic;
 using RimWorld;
 using SimManagementLib.SimThingClass;
+using SimManagementLib.SimThingComp;
 using Verse;
 
 namespace RimSimRestaurantExtension.Inventory
 {
-    //识别殖民地仓储，为冰箱补货和自动配料提供相同的库存范围。
+    //识别殖民地仓储，供餐厅货柜补货和配料统计使用。
     public static class RestaurantColonyStorage
     {
-        //只接受原版储存区或玩家储存建筑中的物品，排除框架商品柜。
+        //通过实物所在储存格识别储存区和未开启货柜销售的玩家仓储建筑。
         public static bool Contains(Map map, Thing thing)
         {
             if (thing?.Spawned != true || thing.Map != map) return false;
             var parent = thing.GetSlotGroup()?.parent;
-            if (!(parent is Zone_Stockpile) && !(parent is Building_Storage shelf && shelf.Faction == Faction.OfPlayer))
+            if (parent is Zone_Stockpile) return true;
+            if (parent is not Building building || building.Faction != Faction.OfPlayer || building is Building_SimContainer)
                 return false;
-            return !(parent is Building_SimContainer);
+            return building.GetComp<ThingComp_StorageSales>()?.AllowsCustomerSelfPurchase != true;
         }
 
         //枚举实际仓储中的物品，供一键配料统计殖民地库存。

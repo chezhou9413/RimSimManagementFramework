@@ -20,6 +20,21 @@ namespace SimManagementLib.SimThingClass
         protected abstract float HeadgearDisplayScale { get; }
         protected abstract Vector2 HeadgearDisplayOffset { get; }
 
+        //按假人体型约束自动筛选和库存目录，排除缺少对应穿戴贴图的服饰。
+        public override bool AllowsInventoryItem(ThingDef item)
+        {
+            if (!base.AllowsInventoryItem(item) || !item.IsApparel)
+                return false;
+            BodyTypeDef bodyType = IsHeadgear(item) ? null : MannequinBodyType;
+            if (!item.apparel.wornGraphicPaths.NullOrEmpty())
+            {
+                for (int i = 0; i < item.apparel.wornGraphicPaths.Count; i++)
+                    if (HasWornGraphicPath(item.apparel.wornGraphicPaths[i], bodyType)) return true;
+                return false;
+            }
+            return HasWornGraphicPath(item.apparel.wornGraphicPath, bodyType);
+        }
+
         //判断物品是否属于该假人可展示的衣服或帽子，并拒绝缺少目标体型贴图的衣服。
         protected override bool IsEligibleUniqueThing(Thing thing)
         {
@@ -84,16 +99,22 @@ namespace SimManagementLib.SimThingClass
         }
 
         //判断服装是否属于头部穿戴层，职责是把头盔、帽子和眼部覆盖物归入帽子槽。
-        private static bool IsHeadgear(Apparel apparel)
+        private static bool IsHeadgear(Apparel apparel) => IsHeadgear(apparel?.def);
+
+        //判断服装定义是否归入帽子槽。
+        private static bool IsHeadgear(ThingDef def)
         {
-            ApparelLayerDef layer = apparel?.def?.apparel?.LastLayer;
+            ApparelLayerDef layer = def?.apparel?.LastLayer;
             return layer == ApparelLayerDefOf.Overhead || layer == ApparelLayerDefOf.EyeCover;
         }
 
         //判断服装是否存在可绘制的穿戴贴图，职责是对身体服装严格检查指定体型后缀。
         private static bool HasWornGraphic(Apparel apparel, BodyTypeDef bodyType)
+            => HasWornGraphicPath(apparel?.WornGraphicPath, bodyType);
+
+        //检查指定穿戴路径和体型后缀对应的正面贴图是否存在。
+        private static bool HasWornGraphicPath(string wornPath, BodyTypeDef bodyType)
         {
-            string wornPath = apparel?.WornGraphicPath;
             if (wornPath.NullOrEmpty())
                 return false;
 

@@ -70,10 +70,10 @@
   <RSR.UI.Item>物品</RSR.UI.Item>
   <RSR.UI.ItemCount>{count} 件</RSR.UI.ItemCount>
   <RSR.UI.ItemsPerPlate>每盘件数</RSR.UI.ItemsPerPlate>
-  <RSR.UI.KitchenHint>冰箱可直接从殖民地储存区和储存架补货。厨师优先从本店冰箱取料，也可使用店内储存架；食品柜与传送带仍使用本店货源。桌面餐品和散落物品不作为仓储库存。</RSR.UI.KitchenHint>
+  <RSR.UI.KitchenHint>冰箱与配送柜均可从殖民地储存区和未开启货柜销售的仓储货架补货。厨师优先从本店冰箱取料，也可使用店内储存架；传送带仍使用本店货源。桌面餐品和散落物品不作为仓储库存。</RSR.UI.KitchenHint>
   <RSR.UI.KitchenRecipe>菜谱 · 厨房制作</RSR.UI.KitchenRecipe>
   <RSR.UI.KitchenSource>厨房制作</RSR.UI.KitchenSource>
-  <RSR.UI.KitchenStockHint>后厨库存 · 从殖民地仓储补货，配置目标与补货阈值</RSR.UI.KitchenStockHint>
+  <RSR.UI.KitchenStockHint>后厨库存 · 从殖民地储存区和仓储货架补货</RSR.UI.KitchenStockHint>
   <RSR.UI.KitchenSupply>后厨货源</RSR.UI.KitchenSupply>
   <RSR.UI.LavishOtherFood>豪华及其他</RSR.UI.LavishOtherFood>
   <RSR.UI.LineChanged>线路结构已变化，请重新打开配置。</RSR.UI.LineChanged>
@@ -137,10 +137,11 @@
   <RSR.UI.RestaurantOverview>餐厅经营</RSR.UI.RestaurantOverview>
   <RSR.UI.RestaurantStatus>餐厅状态</RSR.UI.RestaurantStatus>
   <RSR.UI.RestockSavedTargets>按已保存目标补货</RSR.UI.RestockSavedTargets>
+  <RSR.UI.RestockSavedTargetsTip>按当前已保存的库存目标立即提交补货请求。窗口内尚未保存的改动不会生效。</RSR.UI.RestockSavedTargetsTip>
   <RSR.UI.Revenue>已收款</RSR.UI.Revenue>
   <RSR.UI.RoundsValue>{rounds} 轮（含首次）</RSR.UI.RoundsValue>
   <RSR.UI.SaleStockHint>餐厅商品 · 配置库存、售价与交付方式</RSR.UI.SaleStockHint>
-  <RSR.UI.SaleStockStatus>上架商品进入餐厅菜单，库存与销售规则独立设置。</RSR.UI.SaleStockStatus>
+  <RSR.UI.SaleStockStatus>补货员从殖民地储存区或仓储货架取货，开启货柜销售的店内货架保留整架库存。勾选上架后，商品会出现在餐厅菜单中。</RSR.UI.SaleStockStatus>
   <RSR.UI.SaveConveyor>保存上架配置</RSR.UI.SaveConveyor>
   <RSR.UI.SaveStock>保存库存设置</RSR.UI.SaveStock>
   <RSR.UI.SearchConveyorFood>搜索菜品名称、食品名称或货源</RSR.UI.SearchConveyorFood>
@@ -187,6 +188,6 @@
   <RSR.UI.WaitingStaff>等待员工接单</RSR.UI.WaitingStaff>
   <RSR.UI.WasteCost>累计损耗成本：{cost}</RSR.UI.WasteCost>
   <RSMF.Business.Tutorial.StartBusinessRestaurants.Title>怎么建立一个餐厅</RSMF.Business.Tutorial.StartBusinessRestaurants.Title>
-  <RSMF.Business.Tutorial.StartBusinessRestaurants.BeforeImage>划定一个室内商店区，并在区域里放置一个收银台，一个餐厅接待与出餐台，一个炉灶以及至少一套桌椅。</RSMF.Business.Tutorial.StartBusinessRestaurants.BeforeImage>
-  <RSMF.Business.Tutorial.StartBusinessRestaurants.AfterImage>进入商店管理中的餐厅设置界面，编辑你想要上架的菜品，安排好员工\n在这个室内商店区内放置一个储存架并在其中储存所需食材，即可开始营业</RSMF.Business.Tutorial.StartBusinessRestaurants.AfterImage>
+  <RSMF.Business.Tutorial.StartBusinessRestaurants.BeforeImage>在室内或露天划定餐厅商店区，把收银台、餐厅接待与出餐台和至少一套桌椅放在区内。供应现做菜品时，还需准备炉灶。</RSMF.Business.Tutorial.StartBusinessRestaurants.BeforeImage>
+  <RSMF.Business.Tutorial.StartBusinessRestaurants.AfterImage>在商店管理的餐厅设置中编辑菜单、安排员工。现做菜品需要的食材可放在本店的冰箱或后厨储存架里。</RSMF.Business.Tutorial.StartBusinessRestaurants.AfterImage>
 </LanguageData>
