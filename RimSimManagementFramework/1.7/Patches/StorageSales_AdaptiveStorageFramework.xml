@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!-- Adaptive Storage Framework 的存储建筑都继承自 AdaptiveStorageBase，只在抽象基类补一次组件，子定义会通过 XML 继承拿到。 -->
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[@Name="AdaptiveStorageBase"][not(comps)]</xpath>
+    <value><comps /></value>
+    <success>Always</success>
+  </Operation>
+  <!-- 未安装框架、或框架/其他模组已挂同款组件时静默跳过。 -->
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[@Name="AdaptiveStorageBase"]/comps[not(li[@Class="SimManagementLib.SimThingComp.CompProperties_StorageSales"])]</xpath>
+    <value><li Class="SimManagementLib.SimThingComp.CompProperties_StorageSales" /></value>
+    <success>Always</success>
+  </Operation>
+</Patch>
