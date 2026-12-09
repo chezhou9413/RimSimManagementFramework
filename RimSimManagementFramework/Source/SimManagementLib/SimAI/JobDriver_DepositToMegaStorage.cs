@@ -42,14 +42,28 @@ namespace SimManagementLib.SimAI
             Thing source = ToHaul;
             ThingDef thingDef = ReservedDef ?? source?.def;
             if (storage == null || storage.Host.Destroyed || source == null || thingDef == null)
+            {
+                ReleaseFailedPreReservation("普通补货目标失效");
                 return false;
+            }
 
-            if (!storage.AllowsRestockSource(source) || pawn.Map.GetComponent<MapComponent_InventoryReservations>().Available(source) < job.count) return false;
+            MapComponent_InventoryReservations inventoryReservations = pawn.Map.GetComponent<MapComponent_InventoryReservations>();
+            int availableSupply = inventoryReservations != null
+                ? inventoryReservations.Available(source, null, pawn, job, job.playerForced)
+                : source.stackCount;
+            if (!storage.AllowsRestockSource(source) || availableSupply <= 0 || availableSupply < job.count)
+            {
+                ReleaseFailedPreReservation("普通补货货源不可用");
+                return false;
+            }
             job.plantDefToSow = thingDef;
             int wanted = job.count > 0 ? job.count : source.stackCount;
             MapComponent_RestockTaskQueue queue = pawn?.Map?.GetComponent<MapComponent_RestockTaskQueue>();
             if (queue == null || !queue.TryAcquireBulkLease(pawn, job, storage, thingDef, wanted, out int reserved))
+            {
+                ReleaseFailedPreReservation("普通补货租约取得失败");
                 return false;
+            }
 
             if (storage is ThingComp_StorageSales sales)
             {
@@ -57,7 +71,7 @@ namespace SimManagementLib.SimAI
                 int room = sales.DeliveryRoom(pawn, source, destination);
                 if (room < reserved || !pawn.Reserve(sales.ReservationTarget(destination), job, 1, -1, null, errorOnFailed))
                 {
-                    queue.ReleaseLease(job, "宿主目的地已满或已预约");
+                    ReleaseFailedPreReservation("宿主目的地已满或已预约");
                     return false;
                 }
                 job.targetC = destination;
@@ -67,15 +81,18 @@ namespace SimManagementLib.SimAI
             {
                 if (storage is ThingComp_StorageSales && storage.Host is IHaulEnroute route
                     && storage.Host is not ISlotGroupParent)
+                {
+                    //重复预预约时先清理旧在途记录，避免同搬运者叠加计数。
+                    pawn.Map.enrouteManager.ReleaseFor(route, pawn);
                     pawn.Map.enrouteManager.AddEnroute(route, pawn, thingDef, reserved);
+                }
                 preReservationsMade = true;
                 return true;
             }
 
             if (storage is ThingComp_StorageSales destinationSales)
                 pawn.Map.reservationManager.Release(destinationSales.ReservationTarget(job.targetC), pawn, job);
-            queue.ReleaseLease(job, "普通补货原版预约失败");
-            leaseReleased = true;
+            ReleaseFailedPreReservation("普通补货原版预约失败");
             return false;
         }
 
@@ -166,12 +183,20 @@ namespace SimManagementLib.SimAI
             return toil;
         }
 
+        //预预约在首次或二次校验失败时同步释放已持有的在途登记与补货租约。
+        private void ReleaseFailedPreReservation(string reason)
+        {
+            if (job?.targetB.Thing is IHaulEnroute route && job.targetB.Thing is not ISlotGroupParent && Storage is ThingComp_StorageSales)
+                pawn?.MapHeld?.enrouteManager.ReleaseFor(route, pawn);
+            ReleaseLease(reason);
+        }
+
         //任务未成功时立即释放租约，成功路径已经在库存变更后完成租约。
         private void CleanupLease(JobCondition condition)
         {
             if (job.targetB.Thing is IHaulEnroute route && job.targetB.Thing is not ISlotGroupParent && Storage is ThingComp_StorageSales)
                 pawn.MapHeld?.enrouteManager.ReleaseFor(route, pawn);
-            if (!depositSucceeded && condition != JobCondition.Succeeded)
+            if (!depositSucceeded)
                 ReleaseLease("普通补货任务中断");
         }
 

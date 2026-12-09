@@ -1,6 +1,7 @@
 using RimWorld;
 using RimSimRestaurantExtension.Tool;
 using SimManagementLib.Api;
+using SimManagementLib.SimMapComp;
 using SimManagementLib.SimZone;
 using SimManagementLib.Tool;
 using System.Collections.Generic;
@@ -13,6 +14,8 @@ namespace RimSimRestaurantExtension.WorkGivers
     //为餐厅员工分配店内值班工作，让空闲厨师和服务员停留在店铺工作区域。
     public class WorkGiver_RestaurantStandby : WorkGiver_Scanner
     {
+        private static WorkTypeDef cachedRestockingWorkType;
+
         public override ThingRequest PotentialWorkThingRequest => ThingRequest.ForDef(DefOfRefs.RSR_RestaurantOrderCounter);
         public override PathEndMode PathEndMode => PathEndMode.Touch;
 
@@ -34,19 +37,27 @@ namespace RimSimRestaurantExtension.WorkGivers
         //判断指定点餐台所在商店是否需要当前员工值班。
         public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
         {
-            return TryMakeStandbyJob(pawn, t, forced, out _);
+            return TryResolveStandbyTarget(pawn, t, forced, out _, out _);
         }
 
         //创建餐厅员工值班 Job。
         public override Job JobOnThing(Pawn pawn, Thing t, bool forced = false)
         {
-            return TryMakeStandbyJob(pawn, t, forced, out Job job) ? job : null;
+            if (!TryResolveStandbyTarget(pawn, t, forced, out IntVec3 cell, out Thing focus))
+                return null;
+            //已到岗仍需生成值班工作，否则工作树会继续选择店外任务。
+            Job job = JobMaker.MakeJob(DefOfRefs.RSR_RestaurantStandby, cell);
+            if (focus != null) job.SetTarget(TargetIndex.B, focus);
+            job.SetTarget(TargetIndex.C, t);
+            job.workGiverDef = def;
+            return job;
         }
 
-        //按当前 WorkGiver 判断岗位类型并构造值班 Job，手动强制允许忽略排班小时。
-        private bool TryMakeStandbyJob(Pawn pawn, Thing provider, bool forced, out Job job)
+        //按当前 WorkGiver 判断岗位类型并解析值班站位，同优先级补货待执行时先让出本店补货。
+        private bool TryResolveStandbyTarget(Pawn pawn, Thing provider, bool forced, out IntVec3 cell, out Thing focus)
         {
-            job = null;
+            cell = IntVec3.Invalid;
+            focus = null;
             if (pawn?.Map == null || provider == null || provider.Destroyed) return false;
             if (!forced && RestaurantOrderUtility.HasBlockingPriorityJobOrNeed(pawn)) return false;
 
@@ -58,15 +69,27 @@ namespace RimSimRestaurantExtension.WorkGivers
                 : SimShopStaffApi.IsOnShiftForWorkGiver(shop, pawn, def);
             if (!allowed) return false;
 
-            bool waiter = def == DefOfRefs.RSR_WorkGiver_RestaurantWaiterStandby;
-            if (!RestaurantStandbyUtility.TryFindStandbyCell(pawn, shop, waiter, out IntVec3 cell, out Thing focus))
+            if (!forced && ShouldYieldToShopRestocking(pawn, shop))
                 return false;
-            //已到岗仍需生成值班工作，否则工作树会继续选择店外任务。
-            job = JobMaker.MakeJob(DefOfRefs.RSR_RestaurantStandby, cell);
-            if (focus != null) job.SetTarget(TargetIndex.B, focus);
-            job.SetTarget(TargetIndex.C, provider);
-            job.workGiverDef = def;
-            return true;
+
+            bool waiter = def == DefOfRefs.RSR_WorkGiver_RestaurantWaiterStandby;
+            return RestaurantStandbyUtility.TryFindStandbyCell(pawn, shop, waiter, out cell, out focus);
+        }
+
+        //当补货工作不低于服务优先级且本店存在可承接补货时，让出待命以便工作树继续派发本店补货。
+        private bool ShouldYieldToShopRestocking(Pawn pawn, Zone_Shop shop)
+        {
+            WorkTypeDef restocking = cachedRestockingWorkType ??= DefDatabase<WorkTypeDef>.GetNamedSilentFail("Restocking");
+            if (restocking == null || !ShopStaffUtility.CanPawnPerformWorkType(pawn, restocking, true))
+                return false;
+            if (!pawn.IsColonyMech && pawn.workSettings != null && def?.workType != null)
+            {
+                int servicePriority = pawn.workSettings.GetPriority(def.workType);
+                int restockPriority = pawn.workSettings.GetPriority(restocking);
+                if (restockPriority <= 0 || (servicePriority > 0 && restockPriority > servicePriority))
+                    return false;
+            }
+            return pawn.Map.GetComponent<MapComponent_RestockTaskQueue>()?.HasReadyRestockForShop(pawn, shop) == true;
         }
     }
 }

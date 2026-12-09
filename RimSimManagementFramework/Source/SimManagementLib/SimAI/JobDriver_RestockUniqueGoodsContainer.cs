@@ -38,15 +38,17 @@ namespace SimManagementLib.SimAI
             MapComponent_RestockTaskQueue queue = pawn?.Map?.GetComponent<MapComponent_RestockTaskQueue>();
             if (source == null || RestockSourceResolver.IsRetailSupply(source) || container == null || queue == null
                 || !queue.TryAcquireUniqueLease(pawn, job, container, sourceThingId))
+            {
+                ReleaseLease("专业补货预预约失败");
                 return false;
+            }
             if (pawn.Reserve(source, job, 1, 1, null, errorOnFailed))
             {
                 preReservationsMade = true;
                 return true;
             }
 
-            queue.ReleaseLease(job, "专业补货原版预约失败");
-            leaseReleased = true;
+            ReleaseLease("专业补货原版预约失败");
             return false;
         }
 
@@ -82,7 +84,7 @@ namespace SimManagementLib.SimAI
         //任务未成功时立即释放专业槽位租约。
         private void CleanupLease(JobCondition condition)
         {
-            if (!installSucceeded && condition != JobCondition.Succeeded)
+            if (!installSucceeded)
                 ReleaseLease("专业补货任务中断");
         }
 

@@ -4,6 +4,7 @@
     <defName>DepositToMegaStorage</defName>
     <driverClass>SimManagementLib.SimAI.JobDriver_DepositToMegaStorage</driverClass>
     <reportString>正在补货。</reportString>
+    <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
   </JobDef>
 
   <JobDef>
@@ -22,5 +23,6 @@
     <defName>RestockUniqueGoodsContainer</defName>
     <driverClass>SimManagementLib.SimAI.JobDriver_RestockUniqueGoodsContainer</driverClass>
     <reportString>正在上架单件商品。</reportString>
+    <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
   </JobDef>
 </Defs>

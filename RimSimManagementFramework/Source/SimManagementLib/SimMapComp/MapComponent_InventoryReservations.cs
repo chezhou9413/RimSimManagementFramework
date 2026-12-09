@@ -5,6 +5,7 @@ using System.Linq;
 using SimManagementLib.Pojo;
 using SimManagementLib.SimThingClass;
 using Verse;
+using Verse.AI;
 
 namespace SimManagementLib.SimMapComp
 {
@@ -29,9 +30,17 @@ namespace SimManagementLib.SimMapComp
         //计算当前可分配数量，职责是同时避让已有业务预留和原版搬运任务。
         public int Available(Thing thing, string ownKey = null)
         {
+            return Available(thing, ownKey, null, null, false);
+        }
+
+        //按任务上下文计算可分配数量，允许同一任务重复预预约和强制抢占原版预约，同时避让业务预留。
+        public int Available(Thing thing, string ownKey, Pawn claimant, Job job, bool ignoreOtherReservations)
+        {
             if (thing == null || thing.Destroyed || thing.MapHeld != map) return 0;
             if (thing.ParentHolder is Building_SimContainer storage && storage.HasPendingInventoryWithdrawal(thing.def)) return 0;
-            if (ownKey == null && thing.Spawned && map.reservationManager.IsReserved(thing)) return 0;
+            if (ownKey == null && !ignoreOtherReservations && thing.Spawned && map.reservationManager.IsReserved(thing)
+                && !(claimant != null && map.reservationManager.ReservedBy(thing, claimant, job)))
+                return 0;
             return Math.Max(0, thing.stackCount - Reserved(thing, ownKey));
         }
 

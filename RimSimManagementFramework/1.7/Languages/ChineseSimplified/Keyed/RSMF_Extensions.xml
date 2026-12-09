@@ -5,4 +5,6 @@
   <RSMF.Business.Extensions.PageSummary>本页已安装或订阅 {checked}/{total} 项 · 点击 Steam 页面查看和订阅扩展。</RSMF.Business.Extensions.PageSummary>
   <RSMF.Business.Extensions.Item.Restaurant.Label>RimSMF:Restaurant · 边缘餐厅</RSMF.Business.Extensions.Item.Restaurant.Label>
   <RSMF.Business.Extensions.Item.Restaurant.Description>框架官方餐厅扩展，提供顾客点餐、厨师制作、服务员送餐与收银结账，支持餐厅菜单、厨房库存和传送带自助用餐。</RSMF.Business.Extensions.Item.Restaurant.Description>
+  <RSMF.Business.Extensions.Item.Hotel.Label>RimSMF:Hotel · 边缘旅馆</RSMF.Business.Extensions.Item.Hotel.Label>
+  <RSMF.Business.Extensions.Item.Hotel.Description>框架官方旅馆扩展，提供旅馆前台接待、客房入住与续住、温泉泡汤和取钱机服务，住客留宿期间可联动前往商店和餐厅消费。</RSMF.Business.Extensions.Item.Hotel.Description>
 </LanguageData>

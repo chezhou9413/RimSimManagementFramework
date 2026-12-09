@@ -15,4 +15,20 @@
     <workshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3807662479</workshopUrl>
     <previewImageUrl>https://images.steamusercontent.com/ugc/16561991563147992436/F0B56BC7DC89D63828C3961CF451455747624890/</previewImageUrl>
   </SimManagementLib.SimDef.BusinessExtensionRecommendationDef>
+
+  <SimManagementLib.SimDef.BusinessExtensionRecommendationDef>
+    <defName>RSMF_ExtensionRecommendation_Hotel</defName>
+    <label>RimSMF:Hotel</label>
+    <description>Official hotel extension with guest stays, room management, hot spring spa, ATMs and multi-shop spending.</description>
+    <labelKey>RSMF.Business.Extensions.Item.Hotel.Label</labelKey>
+    <descriptionKey>RSMF.Business.Extensions.Item.Hotel.Description</descriptionKey>
+    <official>true</official>
+    <order>110</order>
+    <packageIds>
+      <li>chezhou.rimsim.hotelextension</li>
+    </packageIds>
+    <publishedFileId>3852710181</publishedFileId>
+    <workshopUrl>https://steamcommunity.com/sharedfiles/filedetails/?id=3852710181</workshopUrl>
+    <previewImageUrl>https://images.steamusercontent.com/ugc/12710199754586093469/0C460775BD053C84906A095D0875B15411ACA6E6/</previewImageUrl>
+  </SimManagementLib.SimDef.BusinessExtensionRecommendationDef>
 </Defs>

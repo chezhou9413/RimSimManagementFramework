@@ -5,4 +5,6 @@
   <RSMF.Business.Extensions.PageSummary>{checked}/{total} installed or subscribed on this page. Open a Steam page to view and subscribe.</RSMF.Business.Extensions.PageSummary>
   <RSMF.Business.Extensions.Item.Restaurant.Label>RimSMF:Restaurant</RSMF.Business.Extensions.Item.Restaurant.Label>
   <RSMF.Business.Extensions.Item.Restaurant.Description>The official restaurant extension adds customer orders, cooking, table service and checkout, with menus, kitchen stock and conveyor dining.</RSMF.Business.Extensions.Item.Restaurant.Description>
+  <RSMF.Business.Extensions.Item.Hotel.Label>RimSMF:Hotel</RSMF.Business.Extensions.Item.Hotel.Label>
+  <RSMF.Business.Extensions.Item.Hotel.Description>The official hotel extension adds reception check-in, guest rooms and extensions, hot spring spas and ATMs, with staying guests visiting your shops and restaurants.</RSMF.Business.Extensions.Item.Hotel.Description>
 </LanguageData>

@@ -3,6 +3,7 @@ using SimManagementLib.SimDef;
 using SimManagementLib.SimThingClass;
 using SimManagementLib.Tool;
 using System;
+using System.Collections.Generic;
 using Verse;
 using Verse.AI;
 
@@ -28,6 +29,69 @@ namespace SimManagementLib.SimMapComp
         //缓存地图的跨岗位库存预留组件，避免补货派工重复遍历地图组件列表。
         private MapComponent_InventoryReservations InventoryReservations
             => cachedInventoryReservations ??= map?.GetComponent<MapComponent_InventoryReservations>();
+
+        //判断指定商店当前是否有可由该员工直接承接的补货需求，供同优先级值班让位时避免落空去接店外杂活。
+        public bool HasReadyRestockForShop(Pawn pawn, SimZone.Zone_Shop shop)
+        {
+            if (pawn?.Map != map || shop == null || !CanPawnAutomaticallyRestock(pawn, null))
+                return false;
+            EnsureRuntimeInitialized();
+            int now = Find.TickManager?.TicksGame ?? 0;
+            PromoteDueDispatches(now);
+            if (CountReadyDispatches() <= 0)
+                return false;
+
+            IReadOnlyList<IShopStorage> shopStorages = shop.RetailStorages(true);
+            for (int i = 0; i < shopStorages.Count; i++)
+            {
+                IShopStorage storage = shopStorages[i];
+                if (!IsValidStorage(storage))
+                    continue;
+                int storageId = storage.Host.thingIDNumber;
+                if (storage is Building_UniqueGoodsContainer uniqueStorage)
+                {
+                    if (!CanPawnUseRequest(pawn, storage, RestockRequestKind.Unique))
+                        continue;
+                    IReadOnlyList<Pojo.UniqueGoodsSlotData> slots = uniqueStorage.UniqueSlots;
+                    for (int s = 0; s < slots.Count; s++)
+                    {
+                        Pojo.UniqueGoodsSlotData slot = slots[s];
+                        if (slot == null || !slot.HasPendingSource)
+                            continue;
+                        RestockTaskKey key = RestockTaskKey.ForUnique(storageId, s, slot.pendingSourceThingId);
+                        if (!requests.TryGetValue(key, out RestockTask task) || task.RetryTick > now || leases.HasLease(key))
+                            continue;
+                        Thing source = sourceResolver.ResolveExactThing(task.SourceThingId, false, out _);
+                        if (source == null || !source.Spawned || source.Map != map
+                            || source.IsForbidden(pawn) || !pawn.CanReserve(source, 1, 1))
+                            continue;
+                        if (pawn.CanReach(storage.InventoryInteractionTarget, storage.InventoryInteractionEndMode, Danger.Deadly))
+                            return true;
+                    }
+                    continue;
+                }
+
+                if (!CanPawnUseRequest(pawn, storage, RestockRequestKind.Bulk))
+                    continue;
+                IReadOnlyList<RestockTargetSettings> targets = configurationIndex.GetItems(storageId);
+                for (int t = 0; t < targets.Count; t++)
+                {
+                    RestockTargetSettings settings = targets[t];
+                    RestockTaskKey key = new RestockTaskKey(storageId, settings.ThingDef);
+                    if (!requests.TryGetValue(key, out RestockTask task) || task.RetryTick > now)
+                        continue;
+                    int stored = storage.CountStored(settings.ThingDef);
+                    if (CalculateBulkAvailable(storage, settings.ThingDef, settings.TargetCount, stored) <= 0)
+                        continue;
+                    if (!sourceResolver.HasPotentialBulkSupplyForPawn(pawn, storage, settings.ThingDef))
+                        continue;
+                    if (pawn.CanReach(storage.InventoryInteractionTarget, storage.InventoryInteractionEndMode, Danger.Deadly))
+                        return true;
+                }
+            }
+
+            return false;
+        }
 
         //为普通补货 WorkGiver 从可靠请求队列创建 Job。
         public Job TryMakeJobForPawn(Pawn pawn)
@@ -147,7 +211,7 @@ namespace SimManagementLib.SimMapComp
                         capacityBlocked = true;
                     continue;
                 }
-                if (!sourceResolver.HasPotentialBulkSupply(storage, thingDef))
+                if (!sourceResolver.HasPotentialBulkSupply(storage, thingDef, forced))
                 {
                     missingSupply ??= thingDef;
                     continue;
@@ -326,7 +390,7 @@ namespace SimManagementLib.SimMapComp
                 return null;
             }
 
-            int availableSupply = InventoryReservations != null ? InventoryReservations.Available(supply) : supply.stackCount;
+            int availableSupply = InventoryReservations != null ? InventoryReservations.Available(supply, null, pawn, null, forced) : supply.stackCount;
             LocalTargetInfo target = LocalTargetInfo.Invalid;
             if (storage is SimThingComp.ThingComp_StorageSales sales)
             {

@@ -70,7 +70,7 @@ namespace SimManagementLib.SimMapComp
         }
 
         //快速判断地图是否存在基础状态有效的普通货源，不执行预约或可达查询。
-        public bool HasPotentialBulkSupply(IShopStorage storage, ThingDef thingDef)
+        public bool HasPotentialBulkSupply(IShopStorage storage, ThingDef thingDef, bool forced = false)
         {
             if (storage == null || thingDef == null || storage.Host.Map != map)
                 return false;
@@ -84,10 +84,29 @@ namespace SimManagementLib.SimMapComp
                 if (thing == null || thing.Destroyed || !thing.Spawned || thing.Map != map || thing.stackCount <= 0)
                     continue;
                 if (!storage.AllowsRestockSource(thing)
-                    || (reservations != null && reservations.Available(thing) <= 0)
+                    || (reservations != null && reservations.Available(thing, null, null, null, forced) <= 0)
                     || IsRetailSupply(thing))
                     continue;
                 return true;
+            }
+            return false;
+        }
+
+        //轻量判断指定员工是否存在可预约且未禁用的普通货源，供值班让位校验且不触发寻路预算。
+        public bool HasPotentialBulkSupplyForPawn(Pawn pawn, IShopStorage storage, ThingDef thingDef)
+        {
+            if (pawn?.Map != map || storage == null || thingDef == null || storage.Host.Map != map)
+                return false;
+            if ((pawn.carryTracker?.MaxStackSpaceEver(thingDef) ?? 0) <= 0)
+                return false;
+            List<Thing> candidates = map.listerThings?.ThingsOfDef(thingDef);
+            if (candidates == null)
+                return false;
+            MapComponent_InventoryReservations reservations = InventoryReservations;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (IsBulkSupplyCandidate(pawn, storage, candidates[i], thingDef, reservations, false))
+                    return true;
             }
             return false;
         }
@@ -176,7 +195,7 @@ namespace SimManagementLib.SimMapComp
             if (thing.Map != pawn.Map || storage.Host.Map != pawn.Map || thing.IsForbidden(pawn))
                 return false;
             if (!storage.AllowsRestockSource(thing)
-                || (reservations != null && reservations.Available(thing) <= 0)
+                || (reservations != null && reservations.Available(thing, null, pawn, null, forced) <= 0)
                 || IsRetailSupply(thing))
                 return false;
             return pawn.CanReserve(thing, 1, -1, null, forced);
