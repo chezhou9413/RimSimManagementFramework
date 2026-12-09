@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <SimManagementLib.SimDef.BusinessTutorialDef>
+    <defName>Sim_BusinessTutorial_StartBusinessHotel</defName>
+    <label>How to Start Business Hotels</label>
+    <order>900</order>
+    <titleKey>RSMF.Business.Tutorial.StartBusinessHotels.Title</titleKey>
+    <title>怎么建立一个旅馆</title>
+    <textBeforeImageKey>RSMF.Business.Tutorial.StartBusinessHotels.BeforeImage</textBeforeImageKey>
+    <textBeforeImage>在室内或露天划定旅馆商店区，把旅馆服务台和至少一张床放在商店区内，将床铺标定为旅客专属。提供温泉服务时需另建设温泉。</textBeforeImage>
+    <textAfterImageKey>RSMF.Business.Tutorial.StartBusinessHotels.AfterImage</textAfterImageKey>
+    <textAfterImage>在商店管理的旅馆设置中安排员工以及工作时间，即可开始经营。</textAfterImage>
+  </SimManagementLib.SimDef.BusinessTutorialDef>
+
+</Defs>
