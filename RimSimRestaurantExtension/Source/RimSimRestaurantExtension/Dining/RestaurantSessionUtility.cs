@@ -101,6 +101,12 @@ namespace RimSimRestaurantExtension.Dining
             Pawn customer = RestaurantOrderUtility.FindThingById(map, session.customerId) as Pawn;
             SimShopDeliveredGoodsApi.Recover(customer, SimShopCustomerApi.GetActionOrder(session.actionOrderId));
             foreach (var order in session.Orders.Where(o => !o.IsTerminal).ToList()) RestaurantOrderUtility.FailOrder(order, reason);
+            //未收款会话只入账实际消耗。外带商品已走回收路径，终态标记防止重复记账。
+            float loss = session.Orders.Where(o => o.mode != Inventory.RestaurantDeliveryMode.TakeAway || o.acceptedCount == 0)
+                .Sum(o => o.ingredientCost);
+            if (loss > 0f)
+                SimShopFinanceApi.Manager.RecordLoss(session.shopId, RestaurantOrderUtility.FindShopById(map, session.shopId)?.label,
+                    customer, SimTranslation.T("RSR.UI.Waste"), loss);
             RemoveTray(session);
             RestaurantActionUtility.Cancel(customer, session.Anchor, reason, true);
         }

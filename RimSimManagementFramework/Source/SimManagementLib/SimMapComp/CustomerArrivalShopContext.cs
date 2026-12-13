@@ -15,20 +15,26 @@ namespace SimManagementLib.SimMapComp
         public bool IsOpen;
         public bool SnapshotReady;
         public IntVec3 EntryCell = IntVec3.Invalid;
-        public HashSet<string> MatchingKindIds = new HashSet<string>();
+        public readonly Dictionary<string, int> KindLimits = new();
 
         public bool IsAtCapacity => CurrentCustomers >= Capacity;
 
-        //判断指定顾客类型是否能被当前商店吸引，职责是只读取已经完成的快照。
+        //额度来自设施快照，实时扣除已在店内或正前往本店的人数。
+        public int AvailablePlaces(string kindId)
+        {
+            if (!KindLimits.TryGetValue(kindId ?? "", out int limit)) return 0;
+            return System.Math.Max(0, System.Math.Min(limit, Capacity) - CurrentCustomers);
+        }
+
+        //只读取已经完成的快照和实时客流。
         public bool CanSpawn(Pojo.RuntimeCustomerKind kind, bool requireCheckoutService = true)
         {
             return Shop != null
                 && kind != null
                 && !kind.pawnKindDefs.NullOrEmpty()
                 && IsOpen
-                && MatchingKindIds.Contains(kind.kindId ?? "")
                 && (!requireCheckoutService || HasCheckoutService)
-                && !IsAtCapacity;
+                && AvailablePlaces(kind.kindId) > 0;
         }
     }
 }

@@ -19,6 +19,28 @@ namespace RimSimHotelExtension.Spa
         private List<SpaSession> sessions = new List<SpaSession>();
         private List<SpaCooldown> cooldowns = new List<SpaCooldown>();
         private int nextId = 1;
+        private int? facilityRevision;
+        private readonly List<Building_HotelSpa> pools = new();
+        private readonly List<Building_HotelLocker> lockers = new();
+        internal IReadOnlyList<Building_HotelSpa> Pools { get { RefreshFacilities(); return pools; } }
+        internal IReadOnlyList<Building_HotelLocker> Lockers { get { RefreshFacilities(); return lockers; } }
+
+        //仅在地图建筑列表变动时重建候选，营业、价格、占用仍实时判断。
+        private void RefreshFacilities()
+        {
+            const ThingRequestGroup group = ThingRequestGroup.BuildingArtificial;
+            int revision = map.listerThings.StateHashOfGroup(group);
+            if (facilityRevision == revision) return;
+            pools.Clear();
+            lockers.Clear();
+            foreach (Thing thing in map.listerThings.ThingsInGroup(group))
+            {
+                if (thing is Building_HotelSpa pool) pools.Add(pool);
+                if (thing is Building_HotelLocker locker) lockers.Add(locker);
+            }
+            facilityRevision = revision;
+        }
+
         public IEnumerable<SpaSession> ActiveSessions => sessions.Where(s => !s.IsTerminal);
         public IReadOnlyList<SpaSession> Sessions => sessions;
         private int Now => Verse.Find.TickManager.TicksGame;
@@ -74,13 +96,14 @@ namespace RimSimHotelExtension.Spa
                 Abort(session, "RSH.Text.SpaNeedsReceptionDesk");
                 return false;
             }
+            if (!CheckAdmission(session, shop)) return false;
             Building_HotelDesk desk = hotel.BestDeskFor(shop, pawn, out IntVec3 serviceCell);
             if (desk == null)
             {
                 Abort(session, "RSH.Text.CannotReachSpaTicketDesk");
                 return false;
             }
-            Building_HotelLocker locker = map.listerThings.AllThings.OfType<Building_HotelLocker>()
+            Building_HotelLocker locker = Lockers
                 .Where(l => l.Available && shop.ContainsCell(l.Position)
                     && pawn.CanReserveAndReach(l, PathEndMode.Touch, Danger.None))
                 .OrderBy(l => l.Position.DistanceToSquared(pawn.Position))
@@ -93,7 +116,7 @@ namespace RimSimHotelExtension.Spa
 
             int funds = SimShopCustomerApi.GetAvailableFunds(pawn);
             float remainingBudget = SimShopCustomerApi.GetRemainingBudget(pawn, shop);
-            var alternatives = map.listerThings.AllThings.OfType<Building_HotelSpa>()
+            var alternatives = Pools
                 .Where(s => s != session.spa && s.Shop == shop && s.Operational
                     && s.TicketPrice >= 0 && s.TicketPrice <= funds
                     && (s.TicketPrice <= session.price || s.TicketPrice <= remainingBudget)
@@ -222,6 +245,7 @@ namespace RimSimHotelExtension.Spa
                     || (session.locker != null && (!session.locker.Spawned || !shop.ContainsCell(session.locker.Position)))
                     || (session.actionOrderId > 0 && SimShopCustomerApi.GetActionOrder(session.actionOrderId)?.IsActiveState == false))
                     Abort(session, "RSH.Text.SpaUseInterrupted");
+                else if (!CheckAdmission(session, shop)) continue;
                 else if (session.stage == SpaSessionStage.Queued && Now - session.createdTick > HotelTuningDef.Current.spaQueuePatienceTicks)
                     Abort(session, "RSH.Text.TimedOutWaitingForAPoolSlotOr");
                 else if (session.stage != SpaSessionStage.Soaking && session.stage != SpaSessionStage.Queued

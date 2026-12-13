@@ -22,6 +22,9 @@ namespace SimManagementLib.SimAI.CustomerVisit
         internal bool foodOnly;
         public bool FoodOnly => foodOnly;
         internal CustomerVisitStage stage = CustomerVisitStage.Arriving;
+        //跨寻路预算轮次记录本次结账已排除的收银台。
+        internal HashSet<int> unreachableRegisters;
+        internal int checkoutSearchZone = -1;
         internal int currentShopZoneId = -1;
         internal IntVec3 currentShopCell = IntVec3.Invalid;
         internal int currentShopVisitStartTick = -1;
@@ -260,6 +263,7 @@ namespace SimManagementLib.SimAI.CustomerVisit
         //记录结账成功，负责进入购后或离店收尾阶段。
         internal void NotifyCheckoutPaid(LordJob_CustomerVisit visit, Pawn pawn, string reason)
         {
+            unreachableRegisters?.Clear();
             CustomerVisitStage next = visit.NeedsPostCheckoutCompletion(pawnId) ? CustomerVisitStage.PostCheckout : CustomerVisitStage.Leaving;
             SetStage(visit, pawn, next, reason ?? "顾客结账完成", notifyExtensions: true);
         }

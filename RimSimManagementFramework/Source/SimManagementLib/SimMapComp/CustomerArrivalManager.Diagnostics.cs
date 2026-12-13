@@ -34,7 +34,7 @@ namespace SimManagementLib.SimMapComp
                         context.CurrentCustomers.Named("count"), context.Capacity.Named("capacity"));
                 else
                 {
-                    var matching = kinds.Where(k => context.MatchingKindIds.Contains(k.kindId ?? "")).ToList();
+                    var matching = kinds.Where(k => context.AvailablePlaces(k.kindId) > 0).ToList();
                     if (matching.Count == 0)
                     {
                         actionReasons.TryGetValue(context.Shop.ID, out string actionReason);

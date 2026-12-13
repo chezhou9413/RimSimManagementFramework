@@ -47,25 +47,24 @@ namespace SimManagementLib.SimAI
 
             Zone_Shop targetShop = lordJob.GetCurrentShop(pawn);
             CustomerArrivalManager manager = pawn.Map.GetComponent<CustomerArrivalManager>();
-            Building_CashRegister register = FindBestRegister(pawn, targetShop, manager);
+            if (session.checkoutSearchZone != session.currentShopZoneId)
+            {
+                session.unreachableRegisters?.Clear();
+                session.checkoutSearchZone = session.currentShopZoneId;
+            }
+            Building_CashRegister register = FindBestRegister(pawn, targetShop, manager, session.unreachableRegisters, out IntVec3 serviceCell);
             if (register == null)
             {
+                session.unreachableRegisters?.Clear();
                 SimDebugLogger.Journey("RSMF.Checkout", $"没有找到可用收银台，取消本次结账 owed={owed}", pawn, targetShop, -1);
                 lordJob.FailCheckoutAndLeave(pawn, SimTranslation.T("RSMF.Checkout.NoReachableRegister"));
                 return null;
             }
             if (manager?.TryConsumeReachabilityBudget() != true)
                 return null;
-            if (!CustomerSafetyUtility.CanCustomerReach(pawn, register, PathEndMode.Touch, Danger.Deadly))
+            if (!CustomerSafetyUtility.CanCustomerReach(pawn, serviceCell, PathEndMode.OnCell, Danger.Some))
             {
-                lordJob.FailCheckoutAndLeave(pawn, SimTranslation.T("RSMF.Checkout.NoReachableRegister"));
-                return null;
-            }
-
-            IntVec3 serviceCell = CheckoutQueueCellUtility.FindServiceCell(register, pawn);
-            if (!CheckoutQueueCellUtility.IsServiceCellStructurallyUsable(pawn.Map, serviceCell, pawn))
-            {
-                lordJob.FailCheckoutAndLeave(pawn, "收银台服务格不可用");
+                (session.unreachableRegisters ??= new HashSet<int>()).Add(register.thingIDNumber);
                 return null;
             }
 
@@ -79,8 +78,9 @@ namespace SimManagementLib.SimAI
         }
 
         //选择当前最合适的收银台，综合统计已排队与正在前往的顾客数并只对最终候选做一次可达性判断。
-        private static Building_CashRegister FindBestRegister(Pawn pawn, Zone_Shop targetShop, CustomerArrivalManager manager)
+        private static Building_CashRegister FindBestRegister(Pawn pawn, Zone_Shop targetShop, CustomerArrivalManager manager, HashSet<int> rejected, out IntVec3 cell)
         {
+            cell = IntVec3.Invalid;
             if (pawn?.Map == null || targetShop == null) return null;
             Building_CashRegister best = null;
             int bestLoad = int.MaxValue;
@@ -90,10 +90,14 @@ namespace SimManagementLib.SimAI
             {
                 Building_CashRegister register = registers[i];
                 if (register == null || register.Destroyed || !register.Spawned) continue;
+                if (rejected?.Contains(register.thingIDNumber) == true) continue;
                 int load = manager?.RuntimeIndex.CountRegisterLoad(register, pawn.thingIDNumber) ?? 0;
                 int distance = (register.Position - pawn.Position).LengthHorizontalSquared;
                 if (IsBetterRegister(register, load, distance, best, bestLoad, bestDistance))
                 {
+                    IntVec3 candidate = CheckoutQueueCellUtility.FindServiceCell(register, pawn);
+                    if (!CheckoutQueueCellUtility.IsServiceCellStructurallyUsable(pawn.Map, candidate, pawn)) continue;
+                    cell = candidate;
                     best = register;
                     bestLoad = load;
                     bestDistance = distance;

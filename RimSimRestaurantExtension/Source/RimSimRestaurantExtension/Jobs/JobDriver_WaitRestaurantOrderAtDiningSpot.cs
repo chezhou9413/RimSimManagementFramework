@@ -17,7 +17,7 @@ namespace RimSimRestaurantExtension.Jobs
     public class JobDriver_WaitRestaurantOrderAtDiningSpot : JobDriver
     {
         private RestaurantDiningSession Session => RestaurantOrderUtility.OrderManager.SessionFor(
-            RestaurantActionUtility.ResolveRestaurantOrder(RestaurantActionUtility.ResolveActionOrder(job)));
+            RestaurantOrderUtility.FindByActionOrderId(RestaurantJobUtility.GetOrderId(job)));
         private RestaurantOrder CurrentOrder => Session == null ? null : RestaurantOrderUtility.OrderManager.GetOrder(Session.currentOrderId);
 
         //预约会话独占座位，职责是按格支持双人卡座并保持中断恢复位置。
@@ -125,12 +125,19 @@ namespace RimSimRestaurantExtension.Jobs
                 if (session.IsTerminal) { EndJobWith(JobCondition.Succeeded); return; }
                 Conveyor.Dining.ConveyorDiningSession.TryTake(pawn, session);
             }
-            if (!session.selfService && Find.TickManager.TicksGame % 120 == 0 && !RestaurantSessionUtility.Validate(session, pawn.Map, out string reason))
+            if (!session.selfService && pawn.IsHashIntervalTick(120) && !RestaurantSessionUtility.Validate(session, pawn.Map, out string reason))
             { RestaurantSessionUtility.Abort(session, reason); EndJobWith(JobCondition.Incompletable); return; }
             pawn.rotationTracker.FaceTarget(job.GetTarget(TargetIndex.C));
             if (session.ReadyForCheckout) { ReadyForNextToil(); return; }
-            var next = session.Orders.Where(o => o.mealDelivered && !o.mealConsumed && !o.IsTerminal)
-                .OrderBy(o => o.deliveredTick).ThenBy(o => o.orderId).FirstOrDefault();
+            RestaurantOrder next = null;
+            var manager = RestaurantOrderUtility.OrderManager;
+            foreach (int id in session.orderIds)
+            {
+                var order = manager.GetOrder(id);
+                if (order == null || !order.mealDelivered || order.mealConsumed || order.IsTerminal) continue;
+                if (next == null || order.deliveredTick < next.deliveredTick
+                    || order.deliveredTick == next.deliveredTick && id < next.orderId) next = order;
+            }
             if (next == null) return;
             session.currentOrderId = next.orderId;
             ReadyForNextToil();

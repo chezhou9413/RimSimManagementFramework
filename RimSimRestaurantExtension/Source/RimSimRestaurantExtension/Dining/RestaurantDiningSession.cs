@@ -17,6 +17,7 @@ namespace RimSimRestaurantExtension.Dining
         public IntVec3 seat;
         public bool stopOrdering, billQueued;
         public bool selfService;
+        internal int nextConveyorCheck;
         public int conveyorLineId;
         public string wantedConveyorRule = "";
         public RestaurantSessionState state;
@@ -26,7 +27,17 @@ namespace RimSimRestaurantExtension.Dining
         public IEnumerable<RestaurantOrder> Orders => orderIds.Select(id => RestaurantOrderUtility.OrderManager.GetOrder(id)).Where(o => o != null);
         public RestaurantOrder Anchor => RestaurantOrderUtility.OrderManager.GetOrder(anchorOrderId);
         public bool IsTerminal => state == RestaurantSessionState.Completed || state == RestaurantSessionState.Canceled || state == RestaurantSessionState.Failed;
-        public bool ReadyForCheckout => stopOrdering && Orders.All(o => o.IsTerminal || o.mealConsumed);
+        public bool ReadyForCheckout
+        {
+            get
+            {
+                if (!stopOrdering) return false;
+                var manager = RestaurantOrderUtility.OrderManager;
+                foreach (int id in orderIds)
+                    if (manager.GetOrder(id) is { IsTerminal: false, mealConsumed: false }) return false;
+                return true;
+            }
+        }
         public float Committed => Orders.Where(o => o.menuConfirmed && !o.IsTerminal).Sum(o => o.price);
         public float Amount => Orders.Sum(o => o.unitPrice * o.acceptedCount);
         public float Cost => Orders.Sum(o => o.ingredientCost);

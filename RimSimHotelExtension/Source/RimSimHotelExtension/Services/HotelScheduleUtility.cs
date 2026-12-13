@@ -4,7 +4,6 @@ using RimSimHotelExtension.GameComp;
 using RimSimHotelExtension.Models;
 using RimSimHotelExtension.Settings;
 using RimSimHotelExtension.Spa;
-using RimSimHotelExtension.Tool;
 using SimManagementLib.Api;
 using SimManagementLib.SimAI;
 using SimManagementLib.SimAI.CustomerVisit;
@@ -35,8 +34,8 @@ namespace RimSimHotelExtension.Services
                 return guest.receptionDone ? WaitForCompanion(pawn, stay) : Reception(pawn, manager, stay) ?? Wait(300);
             if (HotelSleepUtility.ShouldSleep(manager, stay)) return HotelSleepUtility.MakeJob(stay, guest);
             guest.foodShopping = false;
-            bool hungry = pawn.needs?.food != null && pawn.needs.food.CurLevelPercentage < t.hungryThreshold;
-            bool urgent = pawn.needs?.food != null && pawn.needs.food.CurLevelPercentage < t.urgentHungerThreshold;
+            bool hungry = HotelFoodUtility.IsHungry(pawn);
+            bool urgent = HotelFoodUtility.NeedsRation(pawn);
             if (!urgent && pawn.needs?.rest != null && pawn.needs.rest.CurLevelPercentage < t.sleepThreshold)
             {
                 guest.status = "RSH.Text.SleepingInTheReservedBed";
@@ -70,7 +69,9 @@ namespace RimSimHotelExtension.Services
                 : Mathf.Min(t.atmTargetWallet, Mathf.Max(guest.dailyFoodBudget, guest.optionalDailyLimit - guest.optionalSpent));
             Job atm = HotelAtmUtility.MakeJob(pawn, required);
             if (atm != null) return atm;
-            if (stay.renewalRequested && !hungry)
+            if (stay.renewalRequested && !hungry
+                && !stay.guests.Any(g => g.pawn?.CurJobDef?.defName == "RSH_UseAtm")
+                && manager.PrepareRenewal(stay, out _))
             {
                 Job reception = Reception(pawn, manager, stay);
                 if (reception != null) return reception;
@@ -103,7 +104,9 @@ namespace RimSimHotelExtension.Services
 
                     if (urgent)
                     {
-                        EatTravelRation(pawn, guest);
+                        HotelFoodUtility.EatTravelRation(pawn);
+                        guest.foodShopping = false;
+                        guest.foodSearchFailedTick = -1;
                         guest.nextActivityTick = now + 900;
                         return RestNearRoom(pawn, stay, guest);
                     }
@@ -143,17 +146,6 @@ namespace RimSimHotelExtension.Services
             return RestNearRoom(pawn, stay, guest);
         }
 
-        //周围没有营业餐饮店或餐厅且极度饥饿时，住客吃自带干粮垫肚，避免在纯旅馆或夜间打烊时发呆弃租。
-        private static void EatTravelRation(Pawn pawn, HotelGuestState guest)
-        {
-            if (pawn?.needs?.food != null)
-                pawn.needs.food.CurLevel = Mathf.Max(pawn.needs.food.CurLevel, pawn.needs.food.MaxLevel * 0.65f);
-            guest.foodShopping = false;
-            guest.foodSearchFailedTick = -1;
-            if (pawn?.Spawned == true && !pawn.Dead)
-                ShopBubbleUtility.ShowTextBubble(pawn, HotelText.T("RSH.Bubble.TravelRation"), new Color(0.95f, 0.86f, 0.62f));
-        }
-
         //判断是否进入入睡前一小时的睡前放松时段。
         private static bool IsNearBedtime(Map map, HotelShopSettings settings)
         {
@@ -187,7 +179,8 @@ namespace RimSimHotelExtension.Services
                 if (sleepTime) HotelSleepUtility.EnsureSleeping(pawn, stay, guest);
                 return;
             }
-            if (!stay.closing && !sleepTime && Find.TickManager.TicksGame < guest.shoppingUntilTick) return;
+            bool needsMeal = !guest.foodShopping && HotelFoodUtility.IsHungry(pawn);
+            if (!stay.closing && !sleepTime && !needsMeal && Find.TickManager.TicksGame < guest.shoppingUntilTick) return;
             if (SimShopCustomerApi.HasRunningCustomerActionOrder(pawn)) return;
             if (SimShopCustomerApi.GetAmountOwed(pawn) > 0)
             {

@@ -10,6 +10,14 @@ namespace SimManagementLib.GameComp
     /// </summary>
     public class GameComponent_PreparedShopOrderManager : GameComponent
     {
+        //每游戏小时释放已结束五天的订单及索引。
+        public override void GameComponentTick()
+        {
+            int now = Find.TickManager.TicksGame;
+            if (now % 2500 == 1250) TrimTerminalOrders(300000);
+        }
+
+        private readonly Dictionary<int, PreparedShopOrder> byId = new();
         private List<PreparedShopOrder> orders = new List<PreparedShopOrder>();
         private int nextOrderId = 1;
 
@@ -38,6 +46,8 @@ namespace SimManagementLib.GameComp
             {
                 if (orders == null) orders = new List<PreparedShopOrder>();
                 orders.RemoveAll(o => o == null);
+                byId.Clear();
+                foreach (var order in orders) byId[order.orderId] = order;
                 int maxId = orders.Count > 0 ? orders.Max(o => o.orderId) : 0;
                 if (nextOrderId <= maxId) nextOrderId = maxId + 1;
                 if (nextOrderId <= 0) nextOrderId = 1;
@@ -54,6 +64,7 @@ namespace SimManagementLib.GameComp
             if (order.orderId <= 0) order.orderId = nextOrderId++;
             else if (order.orderId >= nextOrderId) nextOrderId = order.orderId + 1;
             orders.Add(order);
+            byId[order.orderId] = order;
             return order;
         }
 
@@ -63,7 +74,7 @@ namespace SimManagementLib.GameComp
         public PreparedShopOrder GetOrder(int orderId)
         {
             if (orderId <= 0 || orders == null) return null;
-            return orders.FirstOrDefault(o => o != null && o.orderId == orderId);
+            return byId.TryGetValue(orderId, out var order) ? order : null;
         }
 
         /// <summary>
@@ -88,7 +99,9 @@ namespace SimManagementLib.GameComp
                 if (order == null) return true;
                 if (!IsTerminal(order.state)) return false;
                 int endTick = order.completedTick > 0 ? order.completedTick : order.createdTick;
-                return endTick > 0 && now - endTick > maxAgeTicks;
+                if (endTick < 0 || now - endTick <= maxAgeTicks) return false;
+                byId.Remove(order.orderId);
+                return true;
             });
         }
 

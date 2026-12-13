@@ -161,6 +161,7 @@ namespace SimManagementLib.SimWorkGiver
             if (orders == null || orders.Count <= 0) return;
 
             Dictionary<int, List<PreparedShopOrder>> groupedOrders = PrepareOrderGroupingUtility.BuildGroups(orders);
+            if (groupedOrders.Count == 0) return;
             foreach (KeyValuePair<int, List<PreparedShopOrder>> entry in groupedOrders)
                 cache.ordersByProviderId[entry.Key] = entry.Value;
 

@@ -26,6 +26,9 @@ namespace RimSimRestaurantExtension.Conveyor.Dining
         public static void Tick(RestaurantDiningSession session)
         {
             if (session.IsTerminal || session.state == RestaurantSessionState.AwaitingCheckout) return;
+            int now = Find.TickManager.TicksGame;
+            if (now < session.nextConveyorCheck) return;
+            session.nextConveyorCheck = now + 30;
             var map = Find.Maps.FirstOrDefault(m => m.uniqueID == session.mapId);
             var customer = RestaurantOrderUtility.FindThingById(map, session.customerId) as Pawn;
             if (customer?.Spawned != true || customer.Dead || map == null)
@@ -53,7 +56,8 @@ namespace RimSimRestaurantExtension.Conveyor.Dining
             if (eating || session.rounds > 0 && Find.TickManager.TicksGame - session.lastOrderTick < settings.reorderIntervalTicks) return;
             if (!session.wantedConveyorRule.NullOrEmpty()
                 && belt.Line.rules.Any(r => r.id == session.wantedConveyorRule && r.enabled)) return;
-            var offers = ConveyorDiningAvailability.ReachablePlates(belt).Where(p => ConveyorDiningAvailability.Accepts(customer, p)).ToList();
+            if ((customer.needs?.food?.NutritionWanted ?? 0f) - session.ExpectedNutrition <= 0.05f) return;
+            var offers = ConveyorDiningAvailability.ReachablePlates(belt).Where(p => ConveyorDiningAvailability.Accepts(customer, p, budget)).ToList();
             if (offers.Count == 0) return;
             var preference = settings.useCustomerPreferences ? RestaurantOrderUtility.Preferences.GetOrCreate(customer) : null;
             var selected = offers.RandomElementByWeight(source =>
@@ -64,7 +68,7 @@ namespace RimSimRestaurantExtension.Conveyor.Dining
                         new RestaurantIngredientRequirement { thingDefName = d.defName, countPerMeal = 1 }).ToList()
                         ?? new System.Collections.Generic.List<RestaurantIngredientRequirement>() };
                 return RestaurantMenuUtility.ScoreMenuItem(menu, source.Food.stackCount, ShopPricingUtility.ApplyCashierPrice(belt.Line.Shop, rule.price),
-                    RestaurantProductMenuUtility.RemainingBudget(customer, belt.Line.Shop), preference, settings.preferenceStrength);
+                    budget, preference, settings.preferenceStrength);
             });
             session.wantedConveyorRule = selected.plate.ruleId;
         }
@@ -75,7 +79,7 @@ namespace RimSimRestaurantExtension.Conveyor.Dining
             if (session.stopOrdering || session.state != RestaurantSessionState.Serving || session.tray?.Spawned != true
                 || customer.Position != session.seat || session.wantedConveyorRule.NullOrEmpty()) return;
             var belt = RestaurantDiningSpotUtility.FindTableById(customer.Map, session.tableId) as Building_SushiConveyor;
-            if (belt?.Food == null || Stocking.ConveyorStockPlanner.HoldsPlate(belt) || belt.plate?.ruleId != session.wantedConveyorRule
+            if (belt?.Food == null || belt.Line?.Shop?.ID != session.shopId || Stocking.ConveyorStockPlanner.HoldsPlate(belt) || belt.plate?.ruleId != session.wantedConveyorRule
                 || !ConveyorDiningAvailability.Accepts(customer, belt)) return;
             if (session.Orders.Any(o => !o.IsTerminal && !o.mealConsumed)) return;
             var food = belt.Food;

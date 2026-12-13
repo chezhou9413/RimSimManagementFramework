@@ -519,7 +519,7 @@ namespace SimManagementLib.SimDialog
             GUI.color = Color.white;
             string current = value ?? "";
             if (secret)
-                current = Widgets.TextField(new Rect(0f, y, width - 10f, 30f), current);
+                current = GUI.PasswordField(new Rect(0f, y, width - 10f, 30f), current, '*');
             else
                 current = Widgets.TextField(new Rect(0f, y, width - 10f, 30f), current);
             value = current;

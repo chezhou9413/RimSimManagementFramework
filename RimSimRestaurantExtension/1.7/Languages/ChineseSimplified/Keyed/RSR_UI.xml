@@ -175,6 +175,7 @@
   <RSR.UI.TargetPlates>目标盘数</RSR.UI.TargetPlates>
   <RSR.UI.Threshold>阈值</RSR.UI.Threshold>
   <RSR.UI.TotalStockOverCapacity>目标库存总数超过货柜共享容量</RSR.UI.TotalStockOverCapacity>
+  <RSR.UI.Waste>损耗</RSR.UI.Waste>
   <RSR.UI.TotalWaste>累计损耗</RSR.UI.TotalWaste>
   <RSR.UI.UnitPrice>单价</RSR.UI.UnitPrice>
   <RSR.UI.Unpaid>待收款</RSR.UI.Unpaid>

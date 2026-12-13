@@ -275,7 +275,16 @@ namespace SimManagementLib.Api
         //判断顾客在指定商店是否有仍需顾客 Job 推进的动作订单。
         public static bool HasRunningCustomerActionOrder(Pawn customer, int shopZoneId = -1)
         {
-            return FindRunningCustomerActionOrders(customer, shopZoneId).Count > 0;
+            var orders = SimShopApi.CustomerActionOrderManager?.Orders;
+            if (customer == null || orders == null) return false;
+            for (int i = orders.Count - 1; i >= 0; i--)
+            {
+                var order = orders[i];
+                if (order.customerThingId != customer.thingIDNumber || shopZoneId >= 0 && order.shopZoneId != shopZoneId) continue;
+                if (order.state is CustomerActionOrderState.Active or CustomerActionOrderState.WaitingStaff
+                    or CustomerActionOrderState.InProgress) return true;
+            }
+            return false;
         }
 
         //标记动作订单开始执行。

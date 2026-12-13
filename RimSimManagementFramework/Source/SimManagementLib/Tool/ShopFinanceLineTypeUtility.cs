@@ -31,6 +31,10 @@ namespace SimManagementLib.Tool
             if (existing == null || incoming == null) return false;
             if (existing.EffectiveLineType != incoming.EffectiveLineType) return false;
 
+            //保留独立的动作与子订单编号，确保逐笔回调。
+            if (incoming.defName?.StartsWith("CustomerActionOrder/", System.StringComparison.Ordinal) == true
+                || existing.defName?.StartsWith("CustomerActionOrder/", System.StringComparison.Ordinal) == true)
+                return existing.defName == incoming.defName;
             ShopFinanceLineTypeWorker worker = GetWorker(incoming.EffectiveLineType);
             if (worker != null)
                 return worker.CanMerge(existing, incoming);

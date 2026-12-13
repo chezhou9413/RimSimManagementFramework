@@ -96,8 +96,9 @@ namespace SimManagementLib.Tool
             return map.GetComponent<CustomerArrivalManager>()?.RuntimeIndex.CountActiveForVendingMachine(storage.thingIDNumber) ?? 0;
         }
         //为顾客从自动售货机中购买一件或多件商品。
-        public static bool TryPurchaseBestItem(Pawn pawn, LordJob_VendingMachineVisit visit, Building_SimContainer machine, out ThingDef boughtDef, out int count, out float paid, out float cost)
+        public static bool TryPurchaseBestItem(Pawn pawn, LordJob_VendingMachineVisit visit, Building_SimContainer machine, out List<CustomerCartItem> items, out ThingDef boughtDef, out int count, out float paid, out float cost)
         {
+            items = new List<CustomerCartItem>();
             boughtDef = null;
             count = 0;
             paid = 0f;
@@ -110,32 +111,30 @@ namespace SimManagementLib.Tool
 
             CustomerPriceSensitivityProps sensitivity = visit.GetPriceSensitivity(pawnId);
             List<(ThingDef def, float unitPrice, CustomerPriceEvaluation price)> candidates = machine.ActiveDefs
-                .Where(def => def != null && machine.CountStored(def) > 0)
+                .Where(def => def != null && machine.SaleCount(def) > 0)
                 .Select(def =>
                 {
                     float candidateUnitPrice = ShopPricingUtility.GetUnitPrice(machine, def);
                     CustomerPriceEvaluation price = CustomerPriceUtility.Evaluate(def, candidateUnitPrice, sensitivity);
                     return (def, unitPrice: candidateUnitPrice, price);
                 })
-                .Where(candidate => candidate.unitPrice <= budget && !candidate.price.rejected)
+                .Where(candidate => candidate.unitPrice > 0f && candidate.unitPrice <= budget && !candidate.price.rejected)
                 .ToList();
             if (candidates.NullOrEmpty()) return false;
 
             (ThingDef selected, float unitPrice, CustomerPriceEvaluation priceEvaluation) = candidates.RandomElementByWeight(candidate =>
                 Mathf.Max(0.001f, visit.GetPreferenceMultiplier(pawnId, candidate.def) * candidate.price.purchaseWeight));
             int maxByBudget = Mathf.FloorToInt(budget / unitPrice);
-            int maxByStock = machine.CountStored(selected);
+            int maxByStock = machine.SaleCount(selected);
             int buyCount = PickPurchaseCount(maxByBudget, maxByStock, priceEvaluation);
 
-            Thing taken = machine.TryVirtualBuy(selected, buyCount, out _);
-            if (taken == null || taken.stackCount <= 0) return false;
-
+            count = ShopDataUtility.TakeSaleStacks(machine, selected, buyCount, unitPrice, items);
+            if (count == 0) return false;
             boughtDef = selected;
-            count = taken.stackCount;
             paid = unitPrice * count;
-            cost = Mathf.Max(0f, selected.BaseMarketValue * count);
-            taken.Destroy(DestroyMode.Vanish);
-            return paid > 0f;
+            foreach (var item in items)
+                cost += Mathf.Max(0f, item.marketValue) * item.count;
+            return true;
         }
         //按价格意愿选择售货机购买数量，负责让折扣商品更容易多买、高溢价商品更少买。
         private static int PickPurchaseCount(int maxByBudget, int maxByStock, CustomerPriceEvaluation price)
@@ -154,7 +153,7 @@ namespace SimManagementLib.Tool
         {
             foreach (ThingDef def in storage.ActiveDefs)
             {
-                if (def != null && storage.GetTargetCount(def) > 0 && storage.CountStored(def) > 0)
+                if (def != null && storage.GetTargetCount(def) > 0 && storage.SaleCount(def) > 0)
                     return true;
             }
 

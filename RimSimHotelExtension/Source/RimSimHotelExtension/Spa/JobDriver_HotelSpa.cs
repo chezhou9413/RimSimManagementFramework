@@ -82,7 +82,7 @@ namespace RimSimHotelExtension.Spa
                     if (started || pawn.IsHashIntervalTick(5))
                         ShopProgressBarUtility.Report(pawn, Mathf.Clamp01(queueWaited / (float)queuePatience),
                             new Color(0.95f, 0.72f, 0.36f, 0.95f));
-                    if (started || now % 60 == 0)
+                    if (started || pawn.IsHashIntervalTick(60))
                     {
                         if (Manager.TryAdmit(session, job)) DriveTicketPurchase(session, true);
                         else if (!session.IsTerminal && !pawn.pather.Moving && !pawn.Position.AdjacentTo8WayOrInside(session.spa))

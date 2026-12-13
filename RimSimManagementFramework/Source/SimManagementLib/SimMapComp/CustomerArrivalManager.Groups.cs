@@ -20,8 +20,8 @@ namespace SimManagementLib.SimMapComp
             failReason = "";
             var context = BuildShopContext(shop, Current.Game?.GetComponent<GameComponent_ShopAnalyticsManager>(),
                 RuntimeIndex.CountActiveForShop(shop.ID));
-            int available = Math.Max(0, context.Capacity - context.CurrentCustomers);
-            if (available == 0) { failReason = "商店接待人数已满"; return false; }
+            int available = context.AvailablePlaces(kind.kindId);
+            if (available == 0) { failReason = "当前客群已无可用接待名额"; return false; }
             CustomerArrivalReservation reservation = null;
             var pawns = new List<Pawn>();
             bool completed = false;

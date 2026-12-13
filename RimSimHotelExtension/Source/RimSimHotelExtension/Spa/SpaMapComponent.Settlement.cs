@@ -19,6 +19,7 @@ namespace RimSimHotelExtension.Spa
             if (session.stage != SpaSessionStage.BuyingTicket || session.ticketDesk?.IsManned != true
                 || session.customer.Position != session.ticketServiceCell
                 || session.ticketServiceTicks < HotelTuningDef.Current.returnReceptionTicks) return false;
+            if (!CheckAdmission(session, session.Shop(map))) return false;
             var payment = SimShopCustomerApi.TrySpendCustomerFunds(session.customer, session.price);
             if (!payment.success)
             {
@@ -43,14 +44,16 @@ namespace RimSimHotelExtension.Spa
                 ChangeStage(session, SpaSessionStage.Soaking);
                 return true;
             }
+            string key = "HotelSpa/" + map.uniqueID + "/" + session.id;
             var result = SimShopFinanceApi.CommitImmediateIncome(session.customer, session.Shop(map), session.ticketDesk,
-                "HotelSpa/" + map.uniqueID + "/" + session.id, session.spa.LabelCap, session.price);
+                key, session.spa.LabelCap, session.price);
             if (!result.success)
             {
                 Abort(session, result.failReason);
                 return false;
             }
             session.incomeCommitted = true;
+            SimShopFinanceApi.Manager.ReleaseTransactionKey(key);
             RecordCooldown(session.customer);
             ChangeStage(session, SpaSessionStage.Soaking);
             return true;

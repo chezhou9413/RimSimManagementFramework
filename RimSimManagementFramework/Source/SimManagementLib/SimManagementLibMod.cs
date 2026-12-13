@@ -44,6 +44,7 @@ namespace SimManagementLib
         public bool advisorSeparateConnection;
         public SimLlmProvider advisorProvider = SimLlmProvider.OpenAICompatible;
         public string advisorBaseUrl = "https://api.openai.com/v1";
+        //接口密钥仅驻留本次游戏进程，不随普通 Mod 设置导出。
         public string advisorApiKey = "";
         public SimLlmProvider llmProvider = SimLlmProvider.OpenAICompatible;
         public string llmOpenAiBaseUrl = "https://api.openai.com/v1";
@@ -116,19 +117,14 @@ namespace SimManagementLib
             Scribe_Values.Look(ref advisorSeparateConnection, "advisorSeparateConnection", false);
             Scribe_Values.Look(ref advisorProvider, "advisorProvider", SimLlmProvider.OpenAICompatible);
             Scribe_Values.Look(ref advisorBaseUrl, "advisorBaseUrl", "https://api.openai.com/v1");
-            Scribe_Values.Look(ref advisorApiKey, "advisorApiKey", "");
             Scribe_Values.Look(ref llmProvider, "llmProvider", SimLlmProvider.OpenAICompatible);
             Scribe_Values.Look(ref llmOpenAiBaseUrl, "llmOpenAiBaseUrl", "https://api.openai.com/v1");
-            Scribe_Values.Look(ref llmOpenAiApiKey, "llmOpenAiApiKey", "");
             Scribe_Values.Look(ref llmOpenAiModel, "llmOpenAiModel", "gpt-4o-mini");
-            Scribe_Values.Look(ref llmAnthropicApiKey, "llmAnthropicApiKey", "");
             Scribe_Values.Look(ref llmAnthropicModel, "llmAnthropicModel", "claude-3-5-haiku-latest");
             Scribe_Values.Look(ref reviewAiEnabled, "reviewAiEnabled", false);
             Scribe_Values.Look(ref reviewProvider, "reviewProvider", CustomerReviewProvider.OpenAICompatible);
             Scribe_Values.Look(ref openAiBaseUrl, "openAiBaseUrl", "https://api.openai.com/v1");
-            Scribe_Values.Look(ref openAiApiKey, "openAiApiKey", "");
             Scribe_Values.Look(ref openAiModel, "openAiModel", "gpt-4o-mini");
-            Scribe_Values.Look(ref anthropicApiKey, "anthropicApiKey", "");
             Scribe_Values.Look(ref anthropicModel, "anthropicModel", "claude-3-5-haiku-latest");
             Scribe_Values.Look(ref reviewSampleRate, "reviewSampleRate", 0.30f);
             Scribe_Values.Look(ref reviewRequestsPerMinute, "reviewRequestsPerMinute", 2);

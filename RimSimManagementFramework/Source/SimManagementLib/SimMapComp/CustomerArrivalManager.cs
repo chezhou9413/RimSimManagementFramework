@@ -348,9 +348,10 @@ namespace SimManagementLib.SimMapComp
             {
                 foreach (RuntimeCustomerKind kind in kinds)
                 {
-                    if (kind != null && (SnapshotMatchesKind(stockedDefs, serviceCategoryIds, kind)
-                        || CustomerActionAttractionUtility.MatchesCustomer(shop, kind)))
-                        context.MatchingKindIds.Add(kind.kindId ?? "");
+                    if (kind == null) continue;
+                    int limit = SnapshotMatchesKind(stockedDefs, serviceCategoryIds, kind)
+                        ? int.MaxValue : CustomerActionAttractionUtility.GetCustomerLimit(shop, kind);
+                    if (limit > 0) context.KindLimits[kind.kindId ?? ""] = limit;
                 }
             }
 

@@ -189,6 +189,7 @@ namespace SimManagementLib.SimMapComp
                 if (lord?.LordJob is LordJob_VendingMachineVisit vending)
                     RegisterLordPawns(lord, pawn => RegisterVendingCustomer(pawn, vending));
             }
+            RestoreCheckoutQueue();
         }
 
         //登记一个 Lord 的有效 Pawn，职责是过滤读档中的死亡或已离图引用。
@@ -201,18 +202,29 @@ namespace SimManagementLib.SimMapComp
                 if (pawn != null && pawn.Spawned && !pawn.Destroyed && !pawn.Dead)
                 {
                     register(pawn);
-                    RebuildCheckoutTicket(pawn);
                 }
             }
         }
 
-        //从 Pawn 当前或排队 Job 重建结账票据，仅恢复已接近收银台的顾客，避免远处顾客读档后占住队首。
-        private void RebuildCheckoutTicket(Pawn pawn)
+        //只恢复已入队的当前任务，排队任务在抵达后自行领号。
+        private void RestoreCheckoutQueue()
         {
-            Job job = FindCheckoutJob(pawn);
-            if (job?.targetA.Thing is SimThingClass.Building_CashRegister register
-                && pawn.Position.DistanceToSquared(register.Position) <= CustomerCheckoutQueueRegistry.MaxQueueDistanceSquared)
-                CheckoutQueue.Acquire(pawn, register);
+            var waiting = new List<(Pawn pawn, JobDriver_PayAtRegister driver, int serving)>();
+            foreach (var record in records.Values)
+            {
+                Pawn pawn = record.Pawn;
+                if (pawn.jobs?.curDriver is JobDriver_PayAtRegister driver && driver.JoinedQueue
+                    && pawn.CurJob.targetA.Thing is SimThingClass.Building_CashRegister { Spawned: true })
+                    waiting.Add((pawn, driver, driver.ServicePriority));
+            }
+            waiting.Sort((a, b) => a.serving != b.serving ? b.serving.CompareTo(a.serving)
+                : a.driver.ticketSequence.CompareTo(b.driver.ticketSequence));
+            foreach (var item in waiting)
+            {
+                var register = (SimThingClass.Building_CashRegister)item.pawn.CurJob.targetA.Thing;
+                var ticket = CheckoutQueue.Acquire(item.pawn, register);
+                if (ticket != null) item.driver.ticketSequence = ticket.Sequence;
+            }
         }
 
         //查找 Pawn 当前或排队的结账 Job，职责是只遍历该 Pawn 的短 Job 队列。

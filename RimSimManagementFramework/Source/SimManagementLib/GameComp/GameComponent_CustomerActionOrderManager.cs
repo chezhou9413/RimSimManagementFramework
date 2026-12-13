@@ -9,6 +9,7 @@ namespace SimManagementLib.GameComp
     public class GameComponent_CustomerActionOrderManager : GameComponent
     {
         private const int TerminalRetentionTicks = 300000;
+        private readonly Dictionary<int, CustomerActionOrder> byId = new();
         private List<CustomerActionOrder> orders = new List<CustomerActionOrder>();
         private int nextOrderId = 1;
 
@@ -40,6 +41,8 @@ namespace SimManagementLib.GameComp
             {
                 if (orders == null) orders = new List<CustomerActionOrder>();
                 orders.RemoveAll(o => o == null);
+                byId.Clear();
+                foreach (var order in orders) byId[order.orderId] = order;
                 int maxId = orders.Count > 0 ? orders.Max(o => o.orderId) : 0;
                 if (nextOrderId <= maxId) nextOrderId = maxId + 1;
                 if (nextOrderId <= 0) nextOrderId = 1;
@@ -54,6 +57,7 @@ namespace SimManagementLib.GameComp
             if (order.orderId <= 0) order.orderId = nextOrderId++;
             else if (order.orderId >= nextOrderId) nextOrderId = order.orderId + 1;
             orders.Add(order);
+            byId[order.orderId] = order;
             return order;
         }
 
@@ -61,7 +65,7 @@ namespace SimManagementLib.GameComp
         public CustomerActionOrder GetOrder(int orderId)
         {
             if (orderId <= 0 || orders == null) return null;
-            return orders.FirstOrDefault(o => o != null && o.orderId == orderId);
+            return byId.TryGetValue(orderId, out var order) ? order : null;
         }
 
         //按查询条件返回顾客动作订单列表。
@@ -82,7 +86,9 @@ namespace SimManagementLib.GameComp
                 if (order == null) return true;
                 if (!IsTerminal(order.state)) return false;
                 int endTick = order.completedTick > 0 ? order.completedTick : order.createdTick;
-                return endTick > 0 && now - endTick > maxAgeTicks;
+                if (endTick < 0 || now - endTick <= maxAgeTicks) return false;
+                byId.Remove(order.orderId);
+                return true;
             });
         }
 

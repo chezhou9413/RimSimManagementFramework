@@ -289,7 +289,9 @@ namespace SimManagementLib.SimDialog
                 FinanceLineItem line = lines[i];
                 if (line == null) continue;
                 string name = string.IsNullOrEmpty(line.label) ? (line.isCombo ? SimTranslation.T("RSMF.Common.UnnamedCombo") : line.defName) : line.label;
-                parts.Add($"{name} x{line.count} (¥{line.amount:F0})");
+                parts.Add(line.amount == 0f && line.cost > 0f
+                    ? $"{name} (¥{-line.cost:F0})"
+                    : $"{name} x{line.count} (¥{line.amount:F0})");
                 if (parts.Count >= 4)
                 {
                     parts.Add("...");

@@ -12,10 +12,11 @@ namespace SimManagementLib.GameComp
         private int requestStartedAt;
         private string lastFailure = "";
         private int repeatedFailures;
+        private int failuresWithoutProgress;
         private bool? lastAutoApproval;
 
         //清除成功操作之前的失败计数，不把重复查询当成实际修改进展。
-        private void ResetRecovery() { lastFailure = ""; repeatedFailures = 0; }
+        private void ResetRecovery() { lastFailure = ""; repeatedFailures = 0; failuresWithoutProgress = 0; }
 
         //反馈实际错误与已完成范围，让模型重新查询和规划，而不是盲目重复操作。
         private void Recover(Exception ex, string context)
@@ -24,6 +25,13 @@ namespace SimManagementLib.GameComp
             if (ex is LlmRequestException network && !network.Recoverable) { Fail(ex); return; }
             repeatedFailures = lastFailure == ex.Message ? repeatedFailures + 1 : 1;
             lastFailure = ex.Message;
+            failuresWithoutProgress++;
+            if (repeatedFailures >= 3 || failuresWithoutProgress >= 5)
+            {
+                Fail(new InvalidOperationException("多次请求未取得进展，已停止自动重试。" + ex.Message));
+                AddActivity("停止重试", context + "\n" + ex.Message);
+                return;
+            }
             string detail = ex is LlmRequestException error ? error.Detail : ex.Message;
             pending = null; executeIndex = -1; executeChildIndex = 0;
             queries.Clear(); activeQuery = null; queryResults.Clear(); planRevision++;

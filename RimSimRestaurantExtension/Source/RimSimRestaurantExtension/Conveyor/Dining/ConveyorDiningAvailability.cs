@@ -21,16 +21,15 @@ namespace RimSimRestaurantExtension.Conveyor.Dining
             var line = seatBelt.Line;
             if (line == null || !line.SameShop) yield break;
             bool powered = line.Powered;
-            foreach (var source in line.segments)
+            //从座位逆向遍历一次，断电只能拿眼前的盘子。
+            var node = seatBelt.transportNode;
+            for (int i = 0; node != null && i < line.segments.Count; i++)
             {
-                if (source.Food == null || ConveyorStockPlanner.HoldsPlate(source)) continue;
-                var current = source;
-                for (int i = 0; i < line.segments.Count && current != null; i++)
-                {
-                    if (current == seatBelt) { yield return source; break; }
-                    if (!powered) break;
-                    current = ConveyorLinks.Next(current);
-                }
+                var source = node.belt;
+                if (source.Food != null && !ConveyorStockPlanner.HoldsPlate(source)) yield return source;
+                if (!powered) yield break;
+                node = node.previous;
+                if (node == seatBelt.transportNode) yield break;
             }
         }
 
@@ -42,18 +41,33 @@ namespace RimSimRestaurantExtension.Conveyor.Dining
         //检查顾客是否愿意并有预算吃完该盘，职责是使用实际成分与原版饮食政策。
         public static bool Accepts(Pawn customer, Building_SushiConveyor source)
         {
-            var rule = Rule(source);
             var shop = source.Line?.Shop;
-            if (rule == null || shop == null || !source.Line.SameShop || !customer.WillEat(source.Food, customer, true, false)
-                || customer.carryTracker.MaxStackSpaceEver(source.Food.def) < source.Food.stackCount) return false;
+            if (shop == null) return false;
             var session = RestaurantOrderUtility.OrderManager.ForCustomer(customer.thingIDNumber, shop.ID);
-            return ShopPricingUtility.ApplyCashierPrice(shop, rule.price) * source.Food.stackCount <= RestaurantProductMenuUtility.RemainingBudget(customer, shop)
-                && (customer.needs?.food?.NutritionWanted ?? 0f) - (session?.ExpectedNutrition ?? 0f) > 0.05f;
+            return (customer.needs?.food?.NutritionWanted ?? 0f) - (session?.ExpectedNutrition ?? 0f) > 0.05f
+                && Accepts(customer, source, RestaurantProductMenuUtility.RemainingBudget(customer, shop));
         }
 
-        //检查指定座位是否有可到达且合适的现货。
-        public static bool CanServe(Pawn customer, Zone_Shop shop, Building_SushiConveyor belt) =>
-            belt.Line?.Shop == shop && ReachablePlates(belt).Any(source => Accepts(customer, source));
+        //同一轮选餐只计算一次剩余预算和期望营养。
+        internal static bool Accepts(Pawn customer, Building_SushiConveyor source, float budget)
+        {
+            var rule = Rule(source);
+            var shop = source.Line?.Shop;
+            return rule != null && shop != null && source.Line.SameShop
+                && ShopPricingUtility.ApplyCashierPrice(shop, rule.price) * source.Food.stackCount <= budget
+                && customer.carryTracker.MaxStackSpaceEver(source.Food.def) >= source.Food.stackCount
+                && customer.WillEat(source.Food, customer, true, false);
+        }
+
+        //检查能否在此餐位取得合适的食品。
+        public static bool CanServe(Pawn customer, Zone_Shop shop, Building_SushiConveyor belt)
+        {
+            if (belt.Line?.Shop != shop) return false;
+            var session = RestaurantOrderUtility.OrderManager.ForCustomer(customer.thingIDNumber, shop.ID);
+            if ((customer.needs?.food?.NutritionWanted ?? 0f) - (session?.ExpectedNutrition ?? 0f) <= 0.05f) return false;
+            float budget = RestaurantProductMenuUtility.RemainingBudget(customer, shop);
+            return ReachablePlates(belt).Any(source => Accepts(customer, source, budget));
+        }
 
         //检查线路是否能提供自助服务，职责是让已有现货免于服务员和灶台门槛。
         public static bool HasOffer(Zone_Shop shop)

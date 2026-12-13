@@ -16,16 +16,13 @@ namespace SimManagementLib.GameComp
     public partial class GameComponent_CustomerReviewManager : GameComponent
     {
         private const float ForumReplyStrongBonus = 0.18f;
-        private const int AvatarCleanupIntervalTicks = 60000;
-        private const int AvatarCleanupInitialDelayTicks = 2500;
         private List<CustomerReviewRecord> records = new List<CustomerReviewRecord>();
         private List<CustomerReviewSnapshot> pendingSnapshots = new List<CustomerReviewSnapshot>();
         private int failedCount;
-        private int nextAllowedRequestTick;
-        private int nextAvatarCleanupTick;
+        private static long nextRequestMilliseconds;
+        internal bool CanEnqueue => PendingCount < Math.Min(256, SimManagementLibMod.Settings.maxReviewRecords);
         private bool requestInFlight;
         private Task<CustomerReviewRecord> runningTask;
-        private string runningAvatarImageId = "";
         private Dictionary<string, CustomerReviewNegotiationRequest> negotiationRequests = new Dictionary<string, CustomerReviewNegotiationRequest>();
 
         public IReadOnlyList<CustomerReviewRecord> Records => records;
@@ -49,13 +46,15 @@ namespace SimManagementLib.GameComp
             Scribe_Collections.Look(ref directReviewIds, "customerDirectReviewIds", LookMode.Value);
             Scribe_Collections.Look(ref pendingSnapshots, "customerReviewPendingSnapshots", LookMode.Deep);
             Scribe_Values.Look(ref failedCount, "customerReviewFailedCount", 0);
-            Scribe_Values.Look(ref nextAvatarCleanupTick, "customerReviewNextAvatarCleanupTick", 0);
             if (records == null) records = new List<CustomerReviewRecord>();
             if (directReviewIds == null) directReviewIds = new HashSet<string>();
             if (pendingSnapshots == null) pendingSnapshots = new List<CustomerReviewSnapshot>();
             if (negotiationRequests == null) negotiationRequests = new Dictionary<string, CustomerReviewNegotiationRequest>();
-            if (nextAvatarCleanupTick <= 0)
-                nextAvatarCleanupTick = AvatarCleanupInitialDelayTicks;
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                var seen = new HashSet<string>(records.Select(r => r.reviewId));
+                pendingSnapshots.RemoveAll(s => s == null || !seen.Add(s.reviewId));
+            }
         }
 
         /// <summary>
@@ -67,11 +66,10 @@ namespace SimManagementLib.GameComp
             MergeCompletedRecords();
             MergeCompletedNegotiations();
             TrimRecords();
-            TryCleanupUnusedAvatars();
             if (!CanStartRequest()) return;
 
             CustomerReviewSnapshot snapshot = pendingSnapshots[0];
-            pendingSnapshots.RemoveAt(0);
+            //结果合并前保留队首，保存时正在请求的快照也会序列化。
             StartRequest(snapshot);
         }
 
@@ -80,7 +78,7 @@ namespace SimManagementLib.GameComp
         /// </summary>
         public void EnqueueSnapshot(CustomerReviewSnapshot snapshot)
         {
-            if (snapshot == null) return;
+            if (snapshot == null || !CanEnqueue) return;
             snapshot.recentReviewContextSummary = BuildRecentReviewContext(snapshot.zoneId, snapshot.tickAbs);
             pendingSnapshots.Add(snapshot);
         }
@@ -141,19 +139,16 @@ namespace SimManagementLib.GameComp
             if (settings == null || !settings.HasValidReviewAiConfig()) return false;
             if (requestInFlight) return false;
             if (pendingSnapshots.NullOrEmpty()) return false;
-            return Find.TickManager.TicksGame >= nextAllowedRequestTick;
+            return Environment.TickCount64 >= nextRequestMilliseconds;
         }
 
-        /// <summary>
-        /// 启动一次后台点评生成请求，并记录正在使用的头像避免清理误删。
-        /// </summary>
+        //按真实时间限制派发频率，加速模拟和切换存档均不重置间隔。
         private void StartRequest(CustomerReviewSnapshot snapshot)
         {
             SimManagementLibSettings settings = CopySettings(SimManagementLibMod.Settings);
             requestInFlight = true;
-            runningAvatarImageId = snapshot?.avatarImageId ?? "";
-            int intervalTicks = MathfRoundTicksPerRequest(settings.reviewRequestsPerMinute);
-            nextAllowedRequestTick = Find.TickManager.TicksGame + intervalTicks;
+            int rate = Math.Max(1, settings.reviewRequestsPerMinute);
+            nextRequestMilliseconds = Environment.TickCount64 + (60000L + rate - 1) / rate;
 
             runningTask = StartRequestAsync(snapshot, settings);
         }
@@ -199,7 +194,7 @@ namespace SimManagementLib.GameComp
             TrimRecords();
             requestInFlight = false;
             runningTask = null;
-            runningAvatarImageId = "";
+            pendingSnapshots.RemoveAt(0);
         }
 
         /// <summary>
@@ -214,48 +209,7 @@ namespace SimManagementLib.GameComp
             }
         }
 
-        /// <summary>
-        /// 按固定间隔清理没有被任何点评记录或待处理快照引用的头像文件。
-        /// </summary>
-        private void TryCleanupUnusedAvatars()
-        {
-            int ticksGame = Find.TickManager?.TicksGame ?? 0;
-            if (ticksGame < nextAvatarCleanupTick)
-                return;
-
-            nextAvatarCleanupTick = ticksGame + AvatarCleanupIntervalTicks;
-            CustomerReviewAvatarCache.CleanupUnusedAvatars(CollectReferencedAvatarIds());
-        }
-
-        /// <summary>
-        /// 收集当前仍需要保留的头像编号，覆盖已完成点评、待生成快照和正在生成中的请求。
-        /// </summary>
-        private IEnumerable<string> CollectReferencedAvatarIds()
-        {
-            if (records != null)
-            {
-                for (int i = 0; i < records.Count; i++)
-                {
-                    string avatarImageId = records[i]?.avatarImageId;
-                    if (!string.IsNullOrWhiteSpace(avatarImageId))
-                        yield return avatarImageId;
-                }
-            }
-
-            if (pendingSnapshots != null)
-            {
-                for (int i = 0; i < pendingSnapshots.Count; i++)
-                {
-                    string avatarImageId = pendingSnapshots[i]?.avatarImageId;
-                    if (!string.IsNullOrWhiteSpace(avatarImageId))
-                        yield return avatarImageId;
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(runningAvatarImageId))
-                yield return runningAvatarImageId;
-        }
-
+        //从快照和模型结果生成可保存的点评。
         private static CustomerReviewRecord BuildRecord(CustomerReviewSnapshot snapshot, CustomerReviewAiResult result, CustomerReviewProvider provider)
         {
             return new CustomerReviewRecord
@@ -932,12 +886,6 @@ namespace SimManagementLib.GameComp
             if (string.IsNullOrWhiteSpace(text)) return "无文本";
             string cleaned = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)).Trim();
             return cleaned.Length > maxLength ? cleaned.Substring(0, maxLength) : cleaned;
-        }
-
-        private static int MathfRoundTicksPerRequest(int requestsPerMinute)
-        {
-            int safe = Math.Max(1, requestsPerMinute);
-            return Math.Max(60, (int)Math.Round(3600f / safe));
         }
 
         /// <summary>

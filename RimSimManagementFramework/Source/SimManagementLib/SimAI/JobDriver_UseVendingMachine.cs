@@ -46,7 +46,6 @@ namespace SimManagementLib.SimAI
             toil.tickAction = delegate
             {
                 pawn.rotationTracker.FaceTarget(Machine);
-                ticksLeftThisToil--;
                 ShopProgressBarUtility.Report(pawn, 1f - ticksLeftThisToil / (float)Mathf.Max(1, ticks), color);
                 if (ticksLeftThisToil <= 0)
                     ReadyForNextToil();
@@ -69,7 +68,7 @@ namespace SimManagementLib.SimAI
                     return;
                 }
 
-                if (!VendingMachineUtility.TryPurchaseBestItem(pawn, lordJob, machine, out ThingDef boughtDef, out int count, out float paid, out float cost))
+                if (!VendingMachineUtility.TryPurchaseBestItem(pawn, lordJob, machine, out var items, out ThingDef boughtDef, out int count, out float paid, out float cost))
                 {
                     CustomerExpressionUtility.TryShowExpression(pawn, CustomerExpressionEvents.BrowseNoMatch);
                     ShopBubbleUtility.ShowTextBubble(pawn, SimTranslation.T("RSMF.Bubble.VendingNoSuitableGoods"), new Color(0.88f, 0.88f, 0.88f));
@@ -80,10 +79,7 @@ namespace SimManagementLib.SimAI
                 machine.GetComp<ThingComp_CashStorage>()?.DepositSilver(silver);
                 GameComponent_ShopFinanceManager finance = Current.Game?.GetComponent<GameComponent_ShopFinanceManager>();
                 finance?.CommitVendingMachineSale(pawn, machine, boughtDef, count, silver, cost);
-                CustomerPurchaseDeliveryUtility.DeliverPurchasedItems(pawn, new List<CustomerCartItem>
-                {
-                    new CustomerCartItem { def = boughtDef, count = count }
-                });
+                CustomerPurchaseDeliveryUtility.DeliverPurchasedItems(pawn, items);
                 lordJob.RecordDeliveredItem(pawn.thingIDNumber, boughtDef, count);
                 CustomerExpressionUtility.TryShowExpression(pawn, CustomerExpressionEvents.PurchaseItem);
                 ShopBubbleUtility.ShowThingBubble(

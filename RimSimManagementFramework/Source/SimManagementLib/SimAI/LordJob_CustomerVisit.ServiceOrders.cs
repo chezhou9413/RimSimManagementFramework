@@ -59,30 +59,15 @@ namespace SimManagementLib.SimAI
             return total;
         }
 
-        /// <summary>
-        /// 返回顾客当前仍需支付的总金额，负责统一商品购物车和服务订单的付款判定。
-        /// </summary>
+        //购物车和待收明细记录的是同一笔交易，丢失金额时才按实物恢复。
         public float GetAmountOwedForCheckout(int pawnId)
         {
-            float total = 0f;
-            float cartValue = GetCartValue(pawnId);
-            if (cartValue > 0f)
-                total += cartValue;
-            float cartFallback = GetCartItemsEstimatedValue(pawnId);
-            if (cartFallback > total)
-                total = cartFallback;
-            float pendingService = GetPendingServiceOrderAmount(pawnId);
-            if (pendingService > total)
-                total = pendingService;
-            float pendingFinance = GetPendingFinanceBillAmount(pawnId);
-            if (pendingFinance > total)
-                total = pendingFinance;
-            return total;
+            float billed = Current.Game?.GetComponent<GameComponent_ShopFinanceManager>()?.GetPendingBillAmount(pawnId) ?? 0f;
+            float total = System.Math.Max(billed, System.Math.Max(GetCartValue(pawnId), GetPendingServiceOrderAmount(pawnId)));
+            return total > 0f ? total : GetCartItemsEstimatedValue(pawnId);
         }
 
-        /// <summary>
-        /// 按购物车内容估算待付款金额，负责在账单金额异常丢失时防止顾客免费离店。
-        /// </summary>
+        //优先使用取货时记录的单价。
         private float GetCartItemsEstimatedValue(int pawnId)
         {
             List<CustomerCartItem> items = GetCartItems(pawnId);
@@ -93,30 +78,7 @@ namespace SimManagementLib.SimAI
             {
                 CustomerCartItem item = items[i];
                 if (item == null || item.def == null || item.count <= 0) continue;
-                total += item.def.BaseMarketValue * item.count;
-            }
-
-            return total;
-        }
-
-        /// <summary>
-        /// 返回顾客财务待结账账单金额，负责在购物车状态丢失时仍保留收银判定。
-        /// </summary>
-        private float GetPendingFinanceBillAmount(int pawnId)
-        {
-            if (pawnId <= 0) return 0f;
-            Pawn pawn = lord?.ownedPawns?.FirstOrDefault(item => item != null && item.thingIDNumber == pawnId);
-            if (pawn == null) return 0f;
-
-            List<FinanceLineItem> lines = Current.Game?.GetComponent<GameComponent_ShopFinanceManager>()?.GetPendingBillLines(pawn);
-            if (lines.NullOrEmpty()) return 0f;
-
-            float total = 0f;
-            for (int i = 0; i < lines.Count; i++)
-            {
-                FinanceLineItem line = lines[i];
-                if (line == null || line.amount <= 0f) continue;
-                total += line.amount;
+                total += (item.unitPrice > 0f ? item.unitPrice : item.def.BaseMarketValue) * item.count;
             }
 
             return total;

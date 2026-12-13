@@ -33,7 +33,7 @@ namespace SimManagementLib.SimAI.CustomerVisit
                 if (shop == null || shop == currentShop) continue;
                 if (session.HasVisitedShop(shop.ID)) continue;
                 if (!context.EntryCell.IsValid) continue;
-                if (!context.MatchingKindIds.Contains(visit.customerKindId ?? "")) continue;
+                if (context.AvailablePlaces(visit.customerKindId) == 0) continue;
                 if (visit.GetRemainingTripBudget(pawn, shop) <= 0f) continue;
 
                 float weight = Mathf.Max(0.01f, ScoreNextShop(visit, pawn, shop, context.EntryCell));

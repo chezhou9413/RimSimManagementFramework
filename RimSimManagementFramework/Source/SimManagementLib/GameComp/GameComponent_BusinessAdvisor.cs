@@ -15,6 +15,7 @@ namespace SimManagementLib.GameComp
         private List<AdvisorEntry> messages = new List<AdvisorEntry>();
         private List<AdvisorEntry> activity = new List<AdvisorEntry>();
         private List<AdvisorEntry> wire = new List<AdvisorEntry>();
+        private string taskRequest = "";
         private string profile = "";
         private string status = "";
         private string usage = "";
@@ -97,6 +98,7 @@ namespace SimManagementLib.GameComp
                 }
                 if (wire.Count == 0) wire.Add(new AdvisorEntry { role = "user", text = currentProfile });
                 string message = string.IsNullOrEmpty(markedArea) ? text : text + "\n\n" + markedArea;
+                taskRequest = message;
                 AddMessage("user", message);
                 wire.Add(new AdvisorEntry { role = "user", text = message });
                 cancelled = false;
@@ -177,6 +179,7 @@ namespace SimManagementLib.GameComp
             if (limit > 0 && rounds >= limit)
                 throw new InvalidOperationException(SimTranslation.T("RSMF.Business.Advisor.RoundLimitReached").Replace("{limit}", limit.ToString()));
             //模式只在首次请求或实际切换时追加，保持已有上下文前缀稳定。
+            CompactTaskHistory();
             if (lastGodMode != DebugSettings.godMode)
             {
                 lastGodMode = DebugSettings.godMode;

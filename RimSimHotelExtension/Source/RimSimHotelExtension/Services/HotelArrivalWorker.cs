@@ -16,8 +16,7 @@ namespace RimSimHotelExtension.Services
         //设施合法性只要求服务台和登记床位，满房及换班不会关闭已有旅馆。
         public override bool IsAttractionAvailable(Zone_Shop shop)
             => base.IsAttractionAvailable(shop) && HotelMapComponent.For(shop.Map).DeskFor(shop) != null
-                && HotelMapComponent.For(shop.Map).SettingsFor(shop).registeredBeds.Any(b => b != null && b.Spawned
-                    && shop.ContainsCell(b.Position));
+                && HotelMapComponent.For(shop.Map).SettingsFor(shop).HasGuestRooms(shop);
 
         //将旅馆已登记床位容量折算为等效设施规模，使无货柜旅馆也能正常获得评分、容量与来客倍率。
         public override int GetAttractionFacilityUnits(Zone_Shop shop)
@@ -30,9 +29,10 @@ namespace RimSimHotelExtension.Services
                 .Sum(b => b.SleepingSlotsCount);
         }
 
-        //设施存在与当下能接新客分开，满房不会令服务台停止值班。
+        //只有旅馆旅客在生成前预订床位，因购物或其他服务到店的散客仍可现场办理入住。
         public override bool CanAttractCustomer(Zone_Shop shop, RuntimeCustomerKind kind)
-            => base.CanAttractCustomer(shop, kind) && HotelMapComponent.For(shop.Map).GetIssue(shop).NullOrEmpty();
+            => kind?.kindId == "RSH_Traveller" && base.CanAttractCustomer(shop, kind)
+                && HotelMapComponent.For(shop.Map).GetIssue(shop).NullOrEmpty();
 
         //返回统一接待条件说明供经营面板使用。
         public override string GetAttractionBlockReason(Zone_Shop shop, bool refresh = false)
@@ -52,7 +52,7 @@ namespace RimSimHotelExtension.Services
                 reason = HotelText.T("RSH.Text.NoHotelReceptionDesk");
                 return true;
             }
-            if (!manager.SettingsFor(shop).registeredBeds.Any(b => b != null && b.Spawned && shop.ContainsCell(b.Position)))
+            if (!manager.SettingsFor(shop).HasGuestRooms(shop))
             {
                 reason = HotelText.T("RSH.Text.NoVacantRegisteredBeds");
                 target = desk;

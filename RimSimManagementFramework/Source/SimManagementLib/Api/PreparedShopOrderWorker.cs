@@ -93,7 +93,8 @@ namespace SimManagementLib.Api
         //在制作读条期间接收通知。
         public virtual void TickPreparation(Pawn staff, PreparedShopOrder order)
         {
-            Thing provider = staff?.Map != null ? SimShopOrderApi.FindOrderProvider(staff.Map, order) : null;
+            Thing provider = staff?.CurJob?.targetA.Thing;
+            if (provider == null || provider.thingIDNumber != order.providerThingId || !provider.Spawned) return;
             if (staff != null && provider != null)
                 staff.rotationTracker.FaceTarget(provider);
         }

@@ -7,6 +7,9 @@ namespace SimManagementLib.GameComp
     //保存玩法直接产出的评价，历史裁剪后仍记住已提交编号。
     public partial class GameComponent_CustomerReviewManager
     {
+        //评价方保存完成标志后释放对应编号，评价正文保留在历史中。
+        internal void ReleaseReviewKey(string id) => directReviewIds.Remove(id);
+
         private HashSet<string> directReviewIds = new HashSet<string>();
 
         //按业务编号幂等记录已完成评价，保留其他店铺的原有记录。

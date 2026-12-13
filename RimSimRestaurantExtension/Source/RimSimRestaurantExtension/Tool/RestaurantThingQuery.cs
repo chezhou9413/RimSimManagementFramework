@@ -7,6 +7,13 @@ namespace RimSimRestaurantExtension.Tool
     internal static class RestaurantThingQuery
     {
         private static readonly Dictionary<Map, Dictionary<int, Thing>> indices = new Dictionary<Map, Dictionary<int, Thing>>();
+        //地图移除时释放全图物品引用。
+        public static void Remove(Map map)
+        {
+            indices.Remove(map);
+            revisions.Remove(map);
+        }
+
         private static readonly Dictionary<Map, int> revisions = new Dictionary<Map, int>();
 
         //清空地图缓存，职责是释放上一个游戏持有的地图对象。

@@ -35,7 +35,11 @@ namespace RimSimHotelExtension.Services
                 generationStatus = CustomerReviewGenerationStatus.Completed
             };
             var result = SimShopReviewApi.RecordDirectReview(record);
-            if (result.success) guest.reviewRecorded = true;
+            if (result.success)
+            {
+                guest.reviewRecorded = true;
+                SimShopReviewApi.ReleaseReviewKey(record.reviewId);
+            }
             else Log.Error("[RimSimHotel] " + result.failReason);
         }
     }

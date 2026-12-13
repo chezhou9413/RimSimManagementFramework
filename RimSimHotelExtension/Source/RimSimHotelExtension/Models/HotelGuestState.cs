@@ -12,6 +12,7 @@ namespace RimSimHotelExtension.Models
         public int escrow;
         public int nightShare;
         public List<int> prepaidNightShares = new List<int>();
+        public int lastWithdrawalJob = -1;
         public int withdrawnToday;
         public int withdrawalDay = -1;
         public float satisfaction = 70;
@@ -49,6 +50,7 @@ namespace RimSimHotelExtension.Models
             Scribe_Values.Look(ref escrow, "escrow");
             Scribe_Values.Look(ref nightShare, "nightShare");
             Scribe_Collections.Look(ref prepaidNightShares, "prepaidNightShares", LookMode.Value);
+            Scribe_Values.Look(ref lastWithdrawalJob, "lastWithdrawalJob", -1);
             Scribe_Values.Look(ref withdrawnToday, "withdrawnToday");
             Scribe_Values.Look(ref withdrawalDay, "withdrawalDay", -1);
             Scribe_Values.Look(ref satisfaction, "satisfaction", 70);

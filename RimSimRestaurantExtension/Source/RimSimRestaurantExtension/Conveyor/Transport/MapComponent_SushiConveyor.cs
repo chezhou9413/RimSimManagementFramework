@@ -12,6 +12,13 @@ namespace RimSimRestaurantExtension.Conveyor.Transport
     {
         public List<ConveyorLine> lines = new List<ConveyorLine>();
         private readonly HashSet<Building_SushiConveyor> belts = new HashSet<Building_SushiConveyor>();
+        //同步释放餐厅使用的地图物品索引。
+        public override void MapRemoved()
+        {
+            RimSimRestaurantExtension.Tool.RestaurantThingQuery.Remove(map);
+            base.MapRemoved();
+        }
+
         private readonly Dictionary<Building_SushiConveyor, ConveyorLine> index = new Dictionary<Building_SushiConveyor, ConveyorLine>();
         private bool dirty = true;
         private int nextId = 1;

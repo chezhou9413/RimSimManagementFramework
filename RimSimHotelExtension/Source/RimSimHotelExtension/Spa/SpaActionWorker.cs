@@ -1,11 +1,10 @@
 using System.Linq;
-using RimSimHotelExtension.Services;
 using RimSimHotelExtension.GameComp;
 using RimSimHotelExtension.Tool;
 using SimManagementLib.Api;
+using SimManagementLib.Pojo;
 using SimManagementLib.SimAI;
 using SimManagementLib.SimZone;
-using UnityEngine;
 using Verse;
 using Verse.AI;
 
@@ -17,7 +16,20 @@ namespace RimSimHotelExtension.Spa
         //只查询资金、开放设施和冷却，不提前预约池位或创建业务记录。
         public override bool CanRun(CustomerActionContext context, out string reason)
         {
+            return TrySelectSpa(context, out _, out reason);
+        }
+
+        //同时返回通过条件检查的设施，建单无需重复寻路。
+        private bool TrySelectSpa(CustomerActionContext context, out Building_HotelSpa spa, out string reason)
+        {
+            spa = null;
             if (!base.CanRun(context, out reason)) return false;
+            string issue = SpaMapComponent.AdmissionIssue(context.customer, context.shop);
+            if (issue != null)
+            {
+                reason = HotelText.T(issue);
+                return false;
+            }
             var hotel = HotelMapComponent.For(context.customer.Map);
             if (hotel.DeskFor(context.shop) == null)
             {
@@ -29,17 +41,13 @@ namespace RimSimHotelExtension.Spa
                 reason = HotelText.T("RSH.Text.CannotReachSpaTicketDesk");
                 return false;
             }
-            if (!HotelMoneyUtility.CanUseServices(context.customer))
-            {
-                reason = HotelText.T("RSH.Text.GuestIsCheckingInOrOut");
-                return false;
-            }
             if (!SpaMapComponent.For(context.customer.Map).CanBathe(context.customer))
             {
                 reason = HotelText.T("RSH.Text.AlreadyBathedTodayOrStillOnCooldown");
                 return false;
             }
-            if (FindSpa(context) != null) return true;
+            spa = FindSpa(context);
+            if (spa != null) return true;
             reason = HotelText.T("RSH.Text.NoAffordableReachableSpaWithLockersIsOpen");
             return false;
         }
@@ -47,19 +55,23 @@ namespace RimSimHotelExtension.Spa
         //允许只有温泉动作的商店进入框架到客候选。
         public override bool IsAttractionAvailable(Zone_Shop shop)
         {
-            return base.IsAttractionAvailable(shop) && shop.Map.listerThings.AllThings.OfType<Building_HotelSpa>()
+            return base.IsAttractionAvailable(shop) && SpaMapComponent.For(shop.Map).Pools
                 .Any(s => s.Shop == shop && s.Operational) && HasLocker(shop)
                 && HotelMapComponent.For(shop.Map).DeskFor(shop) != null;
         }
 
-        //将可用温泉池位折算为等效设施规模，使纯温泉店也能获得合理的客流与容量。
+        //住客专享的温泉仍可供本店住客选用，但不引入任何独立散客。
+        public override bool CanAttractCustomer(Zone_Shop shop, RuntimeCustomerKind kind)
+            => base.CanAttractCustomer(shop, kind) && !HotelMapComponent.For(shop.Map).SettingsFor(shop).SpaGuestsOnly(shop);
+
+        //对外名额取池位和衣柜的较小值，住客专享时不扩大普通客流。
         public override int GetAttractionFacilityUnits(Zone_Shop shop)
-        {
-            if (shop?.Map == null || !IsAttractionAvailable(shop)) return 0;
-            return shop.Map.listerThings.AllThings.OfType<Building_HotelSpa>()
-                .Where(s => s.Shop == shop && s.Operational)
-                .Sum(s => s.Capacity);
-        }
+            => IsAttractionAvailable(shop) && !HotelMapComponent.For(shop.Map).SettingsFor(shop).SpaGuestsOnly(shop)
+                ? SpaMapComponent.For(shop.Map).CapacityFor(shop) : 0;
+
+        //限制以温泉为唯一目的的访客，包括已经出发但尚未排队的人。
+        public override int GetAttractionCustomerLimit(Zone_Shop shop)
+            => SpaMapComponent.For(shop.Map).CapacityFor(shop);
 
         //未满足基础营业条件时向经营界面解释原因，满员只是正常排队。
         public override string GetAttractionBlockReason(Zone_Shop shop, bool refresh = false)
@@ -80,8 +92,7 @@ namespace RimSimHotelExtension.Spa
         //最终选中后才建立排队会话与通用动作订单。
         public override CustomerActionOrder CreateOrder(CustomerActionContext context)
         {
-            Building_HotelSpa spa = FindSpa(context);
-            if (spa == null || !CanRun(context, out _)) return null;
+            if (!TrySelectSpa(context, out var spa, out _)) return null;
             SpaSession session = SpaMapComponent.For(context.customer.Map).Enqueue(context.customer, spa, context.shop);
             return new CustomerActionOrder
             {
@@ -135,25 +146,24 @@ namespace RimSimHotelExtension.Spa
                 ? SpaMapComponent.For(context.customer.Map)?.Find(id) : null;
         }
 
-        //优先选择无需排队、当前等待人数更少且更近的可用温泉；满员后允许有限排队但不无上限堆积。
+        //候位与已预订者共用池位上限，优先选择等待人数少且更近的池。
         private static Building_HotelSpa FindSpa(CustomerActionContext context)
         {
             Pawn pawn = context.customer;
             Zone_Shop shop = context.shop;
-            if (!HasLocker(shop)) return null;
-            bool hasReachableLocker = shop.Map.listerThings.AllThings.OfType<Building_HotelLocker>()
-                .Any(l => shop.ContainsCell(l.Position) && pawn.CanReach(l, PathEndMode.Touch, Danger.None));
+            SpaMapComponent manager = SpaMapComponent.For(shop.Map);
+            if (!manager.HasRoomFor(shop)) return null;
+            bool hasReachableLocker = manager.Lockers
+                .Any(l => l.Available && shop.ContainsCell(l.Position) && pawn.CanReach(l, PathEndMode.Touch, Danger.None));
             if (!hasReachableLocker) return null;
 
             int funds = SimShopCustomerApi.GetAvailableFunds(pawn);
-            SpaMapComponent manager = SpaMapComponent.For(shop.Map);
-            return shop.Map.listerThings.AllThings.OfType<Building_HotelSpa>()
+            return manager.Pools
                 .Where(s => s.Shop == shop && s.Operational && s.TicketPrice >= 0 && s.TicketPrice <= funds
                     && s.TicketPrice <= context.remainingBudget
-                    && manager.WaitingCount(s) < s.Capacity
+                    && manager.OccupiedCount(s) + manager.WaitingCount(s) < s.Capacity
                     && pawn.CanReach(s, PathEndMode.Touch, Danger.None))
-                .OrderBy(s => manager.OccupiedCount(s) + manager.WaitingCount(s) >= s.Capacity ? 1 : 0)
-                .ThenBy(s => manager.WaitingCount(s))
+                .OrderBy(s => manager.WaitingCount(s))
                 .ThenBy(s => s.Position.DistanceToSquared(pawn.Position))
                 .FirstOrDefault();
         }
@@ -161,7 +171,7 @@ namespace RimSimHotelExtension.Spa
         //有柜位设施即可排队，不要求候选查询时实际占柜。
         private static bool HasLocker(Zone_Shop shop)
         {
-            return shop?.Map != null && shop.Map.listerThings.AllThings.OfType<Building_HotelLocker>()
+            return shop?.Map != null && SpaMapComponent.For(shop.Map).Lockers
                 .Any(l => l.Spawned && shop.ContainsCell(l.Position));
         }
     }

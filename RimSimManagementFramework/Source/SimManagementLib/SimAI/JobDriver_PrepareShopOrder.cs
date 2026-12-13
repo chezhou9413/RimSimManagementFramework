@@ -18,6 +18,23 @@ namespace SimManagementLib.SimAI
         private PreparedShopOrderWorker worker;
         private int durationTicks = 600;
 
+        //读档恢复原任务的工期，剩余时间由原版保存。
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Values.Look(ref durationTicks, "durationTicks", 600);
+        }
+
+        //按保存的任务编号恢复运行时引用，避免读档后跳过制作。
+        private bool ResolvePreparation()
+        {
+            order ??= SimShopOrderApi.GetOrder(job.count);
+            worker ??= SimShopOrderApi.GetPreparedOrderWorker(order?.serviceDefName);
+            if (order != null && worker != null) return true;
+            EndJobWith(JobCondition.Incompletable);
+            return false;
+        }
+
         //幂等认领订单并预约服务建筑，确保强制指令和启动阶段重复预约都能通过且中断时归还订单。
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
@@ -60,13 +77,7 @@ namespace SimManagementLib.SimAI
             init.defaultCompleteMode = ToilCompleteMode.Instant;
             init.initAction = () =>
             {
-                order = SimShopOrderApi.GetOrder(job.count);
-                worker = SimShopOrderApi.GetPreparedOrderWorker(order?.serviceDefName);
-                if (order == null || worker == null)
-                {
-                    EndJobWith(JobCondition.Incompletable);
-                    return;
-                }
+                if (!ResolvePreparation()) return;
 
                 PreparedShopOrderResult startResult = SimShopOrderApi.StartPreparation(pawn, order);
                 if (!startResult.success)
@@ -87,17 +98,12 @@ namespace SimManagementLib.SimAI
             prepare.initAction = () => ticksLeftThisToil = durationTicks;
             prepare.tickAction = () =>
             {
-                if (order == null || worker == null)
-                {
-                    ReadyForNextToil();
-                    return;
-                }
+                if (!ResolvePreparation()) return;
 
                 float progress = 1f - ticksLeftThisToil / (float)Mathf.Max(1, durationTicks);
                 ShopProgressBarUtility.Report(pawn, progress);
                 worker.TickPreparation(pawn, order);
                 pawn.skills?.Learn(SkillDefOf.Cooking, 0.04f);
-                ticksLeftThisToil--;
                 if (ticksLeftThisToil <= 0)
                     ReadyForNextToil();
             };
@@ -108,7 +114,7 @@ namespace SimManagementLib.SimAI
             finalize.defaultCompleteMode = ToilCompleteMode.Instant;
             finalize.initAction = () =>
             {
-                if (order == null) return;
+                if (!ResolvePreparation()) return;
                 SimShopOrderApi.CompletePreparation(pawn, order);
             };
             yield return finalize;

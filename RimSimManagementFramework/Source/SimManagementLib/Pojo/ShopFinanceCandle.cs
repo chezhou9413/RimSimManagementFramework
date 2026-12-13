@@ -11,6 +11,10 @@ namespace SimManagementLib.Pojo
         public float low;
         public float close;
         public int bills;
+        public int transactions;
+        public int units;
+        public float refunds;
+        public float waste;
         public bool partial;
 
         //保存逐笔成交形成的日内极值，不依赖可能被裁剪的账单明细。
@@ -22,6 +26,10 @@ namespace SimManagementLib.Pojo
             Scribe_Values.Look(ref low, "low");
             Scribe_Values.Look(ref close, "close");
             Scribe_Values.Look(ref bills, "bills");
+            Scribe_Values.Look(ref transactions, "transactions");
+            Scribe_Values.Look(ref units, "units");
+            Scribe_Values.Look(ref refunds, "refunds");
+            Scribe_Values.Look(ref waste, "waste");
             Scribe_Values.Look(ref partial, "partial");
         }
     }

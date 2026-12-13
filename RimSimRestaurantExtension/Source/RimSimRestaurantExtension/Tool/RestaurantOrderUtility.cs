@@ -204,6 +204,17 @@ namespace RimSimRestaurantExtension.Tool
         //释放餐品的临时禁用标记，职责是保证失败、中断和成功路径都不会遗留永久禁止物品。
         public static void ReleaseMealLock(RestaurantOrder order)
         {
+            //释放前仍能按原堆数清点返还的成品，避免掉落合堆后误判为损耗。
+            if (order.state is RestaurantOrderState.Failed or RestaurantOrderState.Canceled
+                && order.ingredientCost > 0f && order.mealCount > 0)
+            {
+                int recovered = 0;
+                foreach (Thing item in order.goods)
+                    if (item != null && !item.Destroyed && (item.Spawned || item.holdingOwner != null))
+                        recovered += item.stackCount;
+                int consumed = System.Math.Max(order.acceptedCount, order.mealCount - recovered);
+                order.ingredientCost *= (float)consumed / order.mealCount;
+            }
             RestaurantMealTransferUtility.Release(order);
             Inventory.RestaurantOrderStock.Release(order);
         }

@@ -51,18 +51,23 @@ namespace SimManagementLib.Api
             return string.Join("；", reasons);
         }
 
-        //判断商店动作是否能吸引指定顾客类型，职责是把外部动作接入框架的顾客类型匹配。
+        //没有对外开放的动作时，不为该客群生成访问。
         public static bool MatchesCustomer(Zone_Shop shop, RuntimeCustomerKind customerKind)
+            => GetCustomerLimit(shop, customerKind) > 0;
+
+        //同一客群有多个消费去处时，只要其中一个仍可接待就允许到店。
+        internal static int GetCustomerLimit(Zone_Shop shop, RuntimeCustomerKind customerKind)
         {
-            if (shop?.Map == null || customerKind == null) return false;
-            List<CustomerActionDef> actions = DefDatabase<CustomerActionDef>.AllDefsListForReading;
-            for (int i = 0; i < actions.Count; i++)
+            if (shop?.Map == null || customerKind == null) return 0;
+            int limit = 0;
+            foreach (var action in DefDatabase<CustomerActionDef>.AllDefsListForReading)
             {
-                CustomerActionDef action = actions[i];
-                if (action?.Worker?.CanAttractCustomer(shop, customerKind) == true)
-                    return true;
+                var worker = action?.Worker;
+                if (worker?.CanAttractCustomer(shop, customerKind) != true) continue;
+                limit = System.Math.Max(limit, worker.GetAttractionCustomerLimit(shop));
+                if (limit == int.MaxValue) break;
             }
-            return false;
+            return limit;
         }
     }
 }

@@ -85,6 +85,9 @@ namespace SimManagementLib.Api
                 && MatchesInterest(customerKind);
         }
 
+        //仅靠这个动作吸引的客群最多可同时来店多少人，默认沿用门店容量。
+        public virtual int GetAttractionCustomerLimit(Zone_Shop shop) => int.MaxValue;
+
         //返回动作本次选择权重，默认使用 Def 权重；仅有限正数参与选择，零表示本次不选。
         public virtual float GetSelectionWeight(CustomerActionContext context)
         {

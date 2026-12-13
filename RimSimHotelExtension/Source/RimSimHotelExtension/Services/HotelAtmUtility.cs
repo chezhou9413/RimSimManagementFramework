@@ -21,6 +21,8 @@ namespace RimSimHotelExtension.Services
             var manager = HotelMapComponent.For(pawn.Map);
             var guest = manager.GuestFor(pawn);
             if (guest == null) return null;
+            if (guest.wallet >= Mathf.Min(HotelTuningDef.Current.atmTargetWallet,
+                Mathf.Max(minimumNeeded, HotelTuningDef.Current.foodBudgetPerDay))) return null;
             ResetAllowance(guest);
             var machine = pawn.Map.listerBuildings.allBuildingsColonist.OfType<Building_HotelAtm>()
                 .Where(a => a.Available && pawn.CanReserveAndReach(a, PathEndMode.InteractionCell, Danger.Some)
@@ -29,8 +31,6 @@ namespace RimSimHotelExtension.Services
             if (machine == null) return null;
             var config = manager.SettingsFor(SimShopServiceApi.FindShop(pawn.Map, machine.Position));
             if (guest.withdrawnToday >= config.atmDailyLimit || guest.account <= config.atmFee) return null;
-            if (guest.wallet >= Mathf.Min(HotelTuningDef.Current.atmTargetWallet,
-                Mathf.Max(minimumNeeded, HotelTuningDef.Current.foodBudgetPerDay))) return null;
             guest.status = "RSH.Text.WithdrawingTravelFunds";
             return JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("RSH_UseAtm"), machine);
         }
@@ -43,6 +43,7 @@ namespace RimSimHotelExtension.Services
             var guest = manager.GuestFor(pawn);
             var shop = SimShopServiceApi.FindShop(pawn.Map, machine.Position);
             if (guest == null || shop == null || !machine.Available) return false;
+            if (guest.lastWithdrawalJob == jobId) return true;
             ResetAllowance(guest);
             var config = manager.SettingsFor(shop);
             int fee = Mathf.Max(0, config.atmFee);
@@ -54,8 +55,8 @@ namespace RimSimHotelExtension.Services
                 guest.status = "RSH.Text.AccountBalanceOrTodaySWithdrawalAllowanceIs";
                 return false;
             }
-            var result = SimShopFinanceApi.CommitImmediateIncome(pawn, shop, machine,
-                "HotelATM/" + pawn.Map.uniqueID + "/" + pawn.thingIDNumber + "/" + jobId,
+            string key = "HotelATM/" + pawn.Map.uniqueID + "/" + pawn.thingIDNumber + "/" + jobId;
+            var result = SimShopFinanceApi.CommitImmediateIncome(pawn, shop, machine, key,
                 HotelText.T("RSH.Text.ATMWithdrawalFee"), fee);
             if (!result.success) { reason = result.failReason; guest.status = reason; return false; }
             guest.account -= amount + fee;
@@ -63,6 +64,8 @@ namespace RimSimHotelExtension.Services
             guest.withdrawnToday += amount;
             guest.totalSpent += fee;
             guest.optionalSpent += fee;
+            guest.lastWithdrawalJob = jobId;
+            SimShopFinanceApi.Manager.ReleaseTransactionKey(key);
             manager.AddMoneyRecord(new HotelMoneyRecord { tick = Find.TickManager.TicksGame, pawn = pawn,
                 shopZoneId = shop.ID, kind = "withdrawal", amount = amount, fee = fee,
                 label = "RSH.Text.TravelAccountWithdrawal" });

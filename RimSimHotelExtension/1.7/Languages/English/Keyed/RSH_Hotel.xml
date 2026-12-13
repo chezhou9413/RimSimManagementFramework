@@ -5,6 +5,11 @@
   <RSH.Text.4GuestRooms2SingleAnd2Double>4 guest rooms (2 single and 2 double beds), both spas, 10 lockers, an ATM, two stocked stores and 3 assigned staff. </RSH.Text.4GuestRooms2SingleAnd2Double>
   <RSH.Text.AcceptNewStays>Accept new stays</RSH.Text.AcceptNewStays>
   <RSH.Text.AcceptSpaAdmissions>Accept spa admissions</RSH.Text.AcceptSpaAdmissions>
+  <RSH.Text.SpaAccess>Access</RSH.Text.SpaAccess>
+  <RSH.Text.SpaAutoAccess>Auto · Residents only when beds are registered</RSH.Text.SpaAutoAccess>
+  <RSH.Text.SpaResidentsOnly>Checked-in guests of this hotel only</RSH.Text.SpaResidentsOnly>
+  <RSH.Text.SpaPublic>Open to the public</RSH.Text.SpaPublic>
+  <RSH.Text.SpaNeedsMeal>Hungry, going to eat first</RSH.Text.SpaNeedsMeal>
   <RSH.Text.AccommodationPrepayment>Accommodation prepayment</RSH.Text.AccommodationPrepayment>
   <RSH.Text.AccountBalanceOrTodaySWithdrawalAllowanceIs>Account balance or today's withdrawal allowance is exhausted</RSH.Text.AccountBalanceOrTodaySWithdrawalAllowanceIs>
   <RSH.Text.AComplete3731AreaInsideTheMap>A complete 37×31 area inside the map is required.</RSH.Text.AComplete3731AreaInsideTheMap>
@@ -142,7 +147,7 @@
   <RSH.Text.RoomRevenueToday>Room revenue today</RSH.Text.RoomRevenueToday>
   <RSH.Text.Rooms>Rooms</RSH.Text.Rooms>
   <RSH.Text.SatisfactionDaysLeft>Satisfaction / days left</RSH.Text.SatisfactionDaysLeft>
-  <RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>Save admission settings and prices for new sessions.</RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>
+  <RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>Access changes apply to guests still waiting for tickets. Guests who already paid can finish their visit.</RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>
   <RSH.Text.SaveFeesAndDailyLimitsAmountsAlreadyWithdrawn>Save fees and daily limits; amounts already withdrawn today are preserved.</RSH.Text.SaveFeesAndDailyLimitsAmountsAlreadyWithdrawn>
   <RSH.Text.SaveRentalSettingsAndPricesForNewBookings>Save rental settings and prices for new bookings; existing stays keep their agreed prices.</RSH.Text.SaveRentalSettingsAndPricesForNewBookings>
   <RSH.Text.SaveToApplySettingsAndBedRegistrationsCompanions>Save to apply settings and bed registrations. Companions split the double-bed price; existing bookings keep their agreed prices. Pausing admissions preserves current stays.</RSH.Text.SaveToApplySettingsAndBedRegistrationsCompanions>

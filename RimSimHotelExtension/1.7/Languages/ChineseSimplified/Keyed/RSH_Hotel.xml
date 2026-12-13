@@ -5,6 +5,11 @@
   <RSH.Text.4GuestRooms2SingleAnd2Double>4 间客房（2 单人床、2 双人床），两种温泉、10 个衣柜、取钱机、两家已铺货商店和 3 名已分配员工。</RSH.Text.4GuestRooms2SingleAnd2Double>
   <RSH.Text.AcceptNewStays>接受新入住</RSH.Text.AcceptNewStays>
   <RSH.Text.AcceptSpaAdmissions>开放温泉接待</RSH.Text.AcceptSpaAdmissions>
+  <RSH.Text.SpaAccess>接待范围</RSH.Text.SpaAccess>
+  <RSH.Text.SpaAutoAccess>自动 · 有登记客床时仅限本店住客</RSH.Text.SpaAutoAccess>
+  <RSH.Text.SpaResidentsOnly>仅限本店已入住客人</RSH.Text.SpaResidentsOnly>
+  <RSH.Text.SpaPublic>对外开放</RSH.Text.SpaPublic>
+  <RSH.Text.SpaNeedsMeal>饥饿，先去用餐</RSH.Text.SpaNeedsMeal>
   <RSH.Text.AccommodationPrepayment>住宿预付款</RSH.Text.AccommodationPrepayment>
   <RSH.Text.AccountBalanceOrTodaySWithdrawalAllowanceIs>账户余额或今日取款额度不足</RSH.Text.AccountBalanceOrTodaySWithdrawalAllowanceIs>
   <RSH.Text.AComplete3731AreaInsideTheMap>需要完整的 37×31 格地图内空地。</RSH.Text.AComplete3731AreaInsideTheMap>
@@ -142,7 +147,7 @@
   <RSH.Text.RoomRevenueToday>今日已赚房费</RSH.Text.RoomRevenueToday>
   <RSH.Text.Rooms>客房管理</RSH.Text.Rooms>
   <RSH.Text.SatisfactionDaysLeft>满意度／剩余天数</RSH.Text.SatisfactionDaysLeft>
-  <RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>保存后更新接待状态与新会话票价。</RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>
+  <RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>保存后，接待范围对尚未购票的顾客生效。已购票的顾客可继续使用温泉。</RSH.Text.SaveAdmissionSettingsAndPricesForNewSessions>
   <RSH.Text.SaveFeesAndDailyLimitsAmountsAlreadyWithdrawn>保存手续费和每日限额；当天已取金额保留。</RSH.Text.SaveFeesAndDailyLimitsAmountsAlreadyWithdrawn>
   <RSH.Text.SaveRentalSettingsAndPricesForNewBookings>保存后更新出租床与新订单报价；已成交住宿保持原价。</RSH.Text.SaveRentalSettingsAndPricesForNewBookings>
   <RSH.Text.SaveToApplySettingsAndBedRegistrationsCompanions>设置及床位勾选保存后生效。双人同行各付一半；已成交合同保留原价。暂停接待不影响在住顾客。</RSH.Text.SaveToApplySettingsAndBedRegistrationsCompanions>

@@ -175,6 +175,7 @@
   <RSR.UI.TargetPlates>Target plates</RSR.UI.TargetPlates>
   <RSR.UI.Threshold>Threshold</RSR.UI.Threshold>
   <RSR.UI.TotalStockOverCapacity>Total stock targets exceed the cabinet's shared capacity</RSR.UI.TotalStockOverCapacity>
+  <RSR.UI.Waste>Write-off</RSR.UI.Waste>
   <RSR.UI.TotalWaste>Total waste</RSR.UI.TotalWaste>
   <RSR.UI.UnitPrice>Unit price</RSR.UI.UnitPrice>
   <RSR.UI.Unpaid>Outstanding</RSR.UI.Unpaid>

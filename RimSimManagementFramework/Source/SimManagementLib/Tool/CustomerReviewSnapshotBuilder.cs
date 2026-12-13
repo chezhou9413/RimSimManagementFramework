@@ -29,7 +29,7 @@ namespace SimManagementLib.Tool
             if (Rand.Value > settings.reviewSampleRate) return;
 
             GameComponent_CustomerReviewManager manager = Current.Game?.GetComponent<GameComponent_CustomerReviewManager>();
-            if (manager == null) return;
+            if (manager == null || !manager.CanEnqueue) return;
 
             CustomerReviewSnapshot snapshot = BuildSnapshot(pawn, lordJob, shopZone, billLines, paidSilver, checkoutResult);
             if (snapshot == null) return;
@@ -52,7 +52,7 @@ namespace SimManagementLib.Tool
         private static CustomerReviewSnapshot BuildSnapshot(Pawn pawn, LordJob_CustomerVisit lordJob, Zone_Shop shopZone, List<FinanceLineItem> billLines, int paidSilver, string checkoutResult)
         {
             int pawnId = pawn.thingIDNumber;
-            string reviewId = Find.TickManager.TicksAbs + "_" + pawnId + "_" + Rand.RangeInclusive(1000, 9999);
+            string reviewId = System.Guid.NewGuid().ToString("N");
             List<CustomerServiceOrder> serviceOrders = lordJob.GetServiceOrders(pawnId);
             int budget = lordJob.GetBudgetForPawn(pawnId);
             float cartValue = lordJob.GetCartValue(pawnId) > 0f ? lordJob.GetCartValue(pawnId) : paidSilver;

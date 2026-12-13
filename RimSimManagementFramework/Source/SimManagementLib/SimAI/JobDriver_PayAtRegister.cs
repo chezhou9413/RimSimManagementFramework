@@ -17,7 +17,7 @@ using Verse.AI.Group;
 
 namespace SimManagementLib.SimAI
 {
-    //类职责：执行顾客排队和付款，并保证任何 Goto、目标、预约或 Toil 失败都统一清账释放票据。
+    //执行排队和收银，路途失效时保留未付款商品供下一台收银台办理。
     public class JobDriver_PayAtRegister : JobDriver
     {
         private const int ServiceTicks = 300;
@@ -34,6 +34,11 @@ namespace SimManagementLib.SimAI
 
         private bool abortedByTimeout;
         private int totalWaitTicks;
+        //保存排队先后，读档后先恢复实际占用服务格的顾客。
+        internal long ticketSequence;
+        internal bool JoinedQueue => waitStartTick >= 0 && !abortedByTimeout && !checkoutCommitted;
+        internal int ServicePriority => serviceTicksRemaining > 0 ? 3 : !ServiceCell.IsValid ? 0
+            : pawn.HasReserved(ServiceCell, job) ? 2 : pawn.Position == ServiceCell ? 1 : 0;
         private int waitStartTick = -1;
         private int serviceTicksAtWaitStart;
         private int maxQueueWaitTicks = DefaultMaxQueueWaitTicks;
@@ -64,6 +69,7 @@ namespace SimManagementLib.SimAI
             base.ExposeData();
             Scribe_Values.Look(ref abortedByTimeout, "abortedByTimeout");
             Scribe_Values.Look(ref totalWaitTicks, "totalWaitTicks");
+            Scribe_Values.Look(ref ticketSequence, "ticketSequence");
             Scribe_Values.Look(ref waitStartTick, "waitStartTick", -1);
             Scribe_Values.Look(ref serviceTicksAtWaitStart, "serviceTicksAtWaitStart");
             Scribe_Values.Look(ref maxQueueWaitTicks, "maxQueueWaitTicks", DefaultMaxQueueWaitTicks);
@@ -132,13 +138,15 @@ namespace SimManagementLib.SimAI
             waitInQueue.defaultCompleteMode = ToilCompleteMode.Never;
             waitInQueue.initAction = () =>
             {
-                if (QueueRegistry?.Acquire(pawn, Register) == null)
+                var ticket = QueueRegistry?.Acquire(pawn, Register);
+                if (ticket == null)
                 {
                     EndJobWith(JobCondition.Incompletable);
                     return;
                 }
                 abortedByTimeout = false;
                 totalWaitTicks = 0;
+                ticketSequence = ticket.Sequence;
                 waitStartTick = Find.TickManager.TicksGame;
                 serviceTicksAtWaitStart = Register.CustomerServiceTicks;
                 continuousUnmannedWaitTicks = 0;
@@ -159,7 +167,7 @@ namespace SimManagementLib.SimAI
             };
             waitInQueue.tickAction = () =>
             {
-                QueueRegistry?.Touch(pawn.thingIDNumber);
+                MaintainTicket();
                 totalWaitTicks++;
                 if (pawn.IsHashIntervalTick(FacingUpdateIntervalTicks))
                     FaceCashierOrRegister();
@@ -226,7 +234,7 @@ namespace SimManagementLib.SimAI
 
             yield return Toils_Jump.JumpIf(finalize, () => abortedByTimeout);
             Toil gotoService = Toils_Goto.GotoCell(TargetIndex.C, PathEndMode.OnCell);
-            gotoService.AddPreTickAction(() => QueueRegistry?.Touch(pawn.thingIDNumber));
+            gotoService.AddPreTickAction(() => MaintainTicket());
             yield return gotoService;
 
             Toil doService = new Toil();
@@ -244,7 +252,7 @@ namespace SimManagementLib.SimAI
             };
             doService.tickAction = () =>
             {
-                QueueRegistry?.Touch(pawn.thingIDNumber);
+                MaintainTicket();
                 totalWaitTicks++;
                 if (pawn.IsHashIntervalTick(FacingUpdateIntervalTicks))
                     FaceCashierOrRegister();
@@ -452,7 +460,18 @@ namespace SimManagementLib.SimAI
             return QueueRegistry?.IsHead(pawn.thingIDNumber) == true;
         }
 
-        //统一收尾结账 Job，职责是释放票据并在非成功结束时幂等退货清账离店。
+        //持有有效票据，读档时尚未重建的任务自行补领。
+        private void MaintainTicket()
+        {
+            var queue = QueueRegistry;
+            if (queue == null || Register == null) return;
+            if (queue.IsQueuedFor(pawn.thingIDNumber, Register.thingIDNumber))
+                queue.Touch(pawn.thingIDNumber);
+            else if (queue.Acquire(pawn, Register) is { } ticket)
+                ticketSequence = ticket.Sequence;
+        }
+
+        //已付款、超时和主动打断沿用各自的结束路径。
         private void FinishCheckoutJob(JobCondition condition)
         {
             QueueRegistry?.ReleasePawn(pawn?.thingIDNumber ?? -1);
@@ -460,7 +479,16 @@ namespace SimManagementLib.SimAI
             if (checkoutCommitted || condition == JobCondition.Succeeded || pawn == null || pawn.Map == null)
                 return;
             LordJob_CustomerVisit lordJob = pawn.Map.lordManager?.LordOf(pawn)?.LordJob as LordJob_CustomerVisit;
-            lordJob?.FailCheckoutAndLeave(pawn, "结账工作中断，未付款商品已退回");
+            if (lordJob == null) return;
+            if (!abortedByTimeout && condition is (JobCondition.Incompletable or JobCondition.ErroredPather)
+                && Register != null && lordJob.GetAmountOwedForCheckout(pawn.thingIDNumber) > 0f)
+            {
+                var session = lordJob.GetOrCreateSession(pawn);
+                session.checkoutSearchZone = session.currentShopZoneId;
+                (session.unreachableRegisters ??= new HashSet<int>()).Add(Register.thingIDNumber);
+                return;
+            }
+            lordJob.FailCheckoutAndLeave(pawn, "结账工作中断，未付款商品已退回");
         }
         //处理顾客排队超时，负责退回商品、清账并标记服务订单失败或取消。
         private void HandleCheckoutTimeout(LordJob_CustomerVisit lordJob, GameComponent_ShopFinanceManager finance, int pawnId, Zone_Shop shopZone)

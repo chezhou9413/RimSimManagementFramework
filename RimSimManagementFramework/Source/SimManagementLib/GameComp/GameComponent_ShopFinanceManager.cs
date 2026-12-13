@@ -212,7 +212,7 @@ namespace SimManagementLib.GameComp
             TrimBillRecordsIfNeeded();
 
             float profit = paidSilver - Mathf.Max(0f, cost);
-            RecordProfitCandle(gameDay, profit);
+            RecordProfitCandle(gameDay, profit, billRecords[^1]);
             totalIncome += paidSilver;
             AddFloat(dailyRevenue, gameDay, paidSilver);
             AddFloat(dailyProfit, gameDay, profit);
@@ -230,6 +230,10 @@ namespace SimManagementLib.GameComp
             if (customer == null) return;
             pendingBills.Remove(customer.thingIDNumber);
         }
+
+        //预算查询只读取合计，保留原明细供结账回调使用。
+        internal float GetPendingBillAmount(int customerId) =>
+            pendingBills.TryGetValue(customerId, out var bill) ? bill.TotalAmount : 0f;
 
         //返回顾客当前待结账账单明细副本，用于在提交或清理账单前生成顾客点评摘要。
         public List<FinanceLineItem> GetPendingBillLines(Pawn customer)
@@ -290,8 +294,9 @@ namespace SimManagementLib.GameComp
             for (int i = 0; i < pending.lines.Count; i++)
             {
                 FinanceLineItem line = pending.lines[i];
-                if (line == null || line.count <= 0 || line.amount <= 0f) continue;
+                if (line == null) continue;
                 totalCost += Mathf.Max(0f, line.cost);
+                if (line.count <= 0 || line.amount <= 0f) continue;
 
                 string lineType = line.EffectiveLineType;
                 if (lineType == FinanceLineTypes.Combo)
@@ -302,7 +307,9 @@ namespace SimManagementLib.GameComp
                 }
                 else if (lineType == FinanceLineTypes.Service)
                 {
-                    string serviceKey = string.IsNullOrEmpty(line.defName) ? line.label : line.defName;
+                    //动作编号只供付款回调，按服务名称合并长期统计。
+                    string serviceKey = string.IsNullOrEmpty(line.defName) || line.defName.StartsWith("CustomerActionOrder/", System.StringComparison.Ordinal)
+                        ? line.label : line.defName;
                     AddInt(serviceSoldCounts, serviceKey, line.count);
                     AddFloat(serviceRevenues, serviceKey, line.amount);
                 }
@@ -321,7 +328,7 @@ namespace SimManagementLib.GameComp
             }
 
             float profit = paidSilver - totalCost;
-            RecordProfitCandle(gameDay, profit);
+            RecordProfitCandle(gameDay, profit, bill);
             AddFloat(dailyRevenue, gameDay, paidSilver);
             AddFloat(dailyProfit, gameDay, profit);
             if (shopState != null)

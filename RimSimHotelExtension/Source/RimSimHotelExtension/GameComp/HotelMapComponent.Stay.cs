@@ -28,6 +28,9 @@ namespace RimSimHotelExtension.GameComp
                 FinishCheckout(stay);
                 return;
             }
+            foreach (var guest in stay.guests)
+                HotelFoodUtility.CheckEmergencyFood(guest.pawn);
+
             if (stay.closing)
             {
                 if (desk.GetUnservedWaitTicks(stay.closingTick, stay.checkoutServiceTicksAtStart)
@@ -69,12 +72,13 @@ namespace RimSimHotelExtension.GameComp
             while (stay.earnedNights < stay.bookedNights && now >= stay.firstNightTick + stay.earnedNights * 60000)
             {
                 int amount = stay.nightPrices[stay.earnedNights];
-                var result = SimShopFinanceApi.CommitImmediateIncome(stay.guests[0].pawn, shop, DeskFor(shop),
-                    "Hotel/" + map.uniqueID + "/" + stay.id + "/Night/" + stay.earnedNights,
+                string key = "Hotel/" + map.uniqueID + "/" + stay.id + "/Night/" + stay.earnedNights;
+                var result = SimShopFinanceApi.CommitImmediateIncome(stay.guests[0].pawn, shop, DeskFor(shop), key,
                     HotelText.T("RSH.Text.HotelAccommodation"), amount);
                 if (!result.success) { Log.Error("[RimSimHotel] " + result.failReason); break; }
                 foreach (var guest in stay.guests) guest.escrow -= guest.prepaidNightShares[stay.earnedNights];
                 stay.earnedNights++;
+                SimShopFinanceApi.Manager.ReleaseTransactionKey(key);
                 SettingsFor(shop).earnedRoomRevenueToday += amount;
                 AddMoneyRecord(new HotelMoneyRecord { tick = now, pawn = stay.guests[0].pawn,
                     shopZoneId = stay.shopZoneId, kind = "Room", amount = amount,
@@ -118,8 +122,14 @@ namespace RimSimHotelExtension.GameComp
         {
             if (stay == null || stay.completed || stay.finishing) return;
             stay.finishing = true;
+            try { SettleDeparture(stay); }
+            finally { stay.finishing = false; }
+        }
+
+        //退款和点评各自记录完成状态，最后才更新离店人数。
+        private void SettleDeparture(HotelStay stay)
+        {
             var endingShop = ShopFor(stay);
-            if (stay.active && endingShop != null) SettingsFor(endingShop).departuresToday += stay.guests.Count;
             int now = Find.TickManager.TicksGame;
             foreach (var guest in stay.guests)
             {
@@ -133,7 +143,8 @@ namespace RimSimHotelExtension.GameComp
                         shopZoneId = stay.shopZoneId, kind = "Refund", amount = refund,
                         label = "RSH.Text.RefundForUnusedNights" });
                 }
-                if (guest.pawn?.ownership?.OwnedBed == stay.bed) guest.pawn.ownership.UnclaimBed();
+                var ownership = guest.pawn?.ownership;
+                if (stay.bed != null && ownership?.OwnedBed == stay.bed) ownership.UnclaimBed();
                 guest.status = "RSH.Text.CheckedOut";
                 if (stay.active && guest.pawn?.Spawned == true && !guest.pawn.Dead)
                 {
@@ -151,10 +162,10 @@ namespace RimSimHotelExtension.GameComp
             foreach (var guest in stay.guests)
                 if (guest.pawn?.Spawned == true && !guest.pawn.Dead)
                     SimShopCustomerApi.EndLongStayVisit(guest.pawn, HotelText.Display(stay.closeReason));
-            stay.completed = true;
             RemoveStayFromIndex(stay);
+            if (stay.active && endingShop != null) SettingsFor(endingShop).departuresToday += stay.guests.Count;
+            stay.completed = true;
             stay.active = false;
-            stay.finishing = false;
             if (endingShop != null) NotifyShopChanged(endingShop);
         }
 
@@ -163,7 +174,7 @@ namespace RimSimHotelExtension.GameComp
         {
             var shop = ShopFor(stay);
             HotelTuningDef t = HotelTuningDef.Current;
-            if (shop == null || !SettingsFor(shop).acceptRenewals || stay.Satisfaction < t.renewalSatisfaction
+            if (shop == null || stay.bed == null || !SettingsFor(shop).acceptRenewals || stay.Satisfaction < t.renewalSatisfaction
                 || stay.bookedNights >= t.maxTotalNights) return false;
             int price = Quote(stay);
             int remainingDays = Mathf.Max(0, Mathf.CeilToInt((stay.checkoutTick - Find.TickManager.TicksGame) / 60000f));
@@ -171,21 +182,44 @@ namespace RimSimHotelExtension.GameComp
                 + (remainingDays + 1) * g.dailyFoodBudget + t.departureReserve).All(v => v);
         }
 
-        //前台确认续住晚数，并保存新的成交价而不改写已订夜晚。
+        //派工和付款使用同一份报价规则，逐晚减少至全员能支付且保留餐费的晚数。
+        internal bool PrepareRenewal(HotelStay stay, out int price)
+        {
+            price = 0;
+            if (!stay.renewalRequested) return false;
+            if (CanRenew(stay))
+            {
+                price = Quote(stay);
+                int remaining = Mathf.Max(0, Mathf.CeilToInt((stay.checkoutTick - Find.TickManager.TicksGame) / 60000f));
+                var tuning = HotelTuningDef.Current;
+                int nights = Mathf.Clamp(stay.renewalNights, 1, tuning.maxTotalNights - stay.bookedNights);
+                for (; nights > 0; nights--)
+                {
+                    bool affordable = true;
+                    for (int i = 0; i < stay.guests.Count; i++)
+                    {
+                        var guest = stay.guests[i];
+                        int due = nights * Share(price, stay.guests.Count, i);
+                        if (guest.wallet >= due && guest.wallet + guest.account - due >=
+                            (remaining + nights) * guest.dailyFoodBudget + tuning.departureReserve) continue;
+                        affordable = false;
+                        break;
+                    }
+                    if (!affordable) continue;
+                    stay.renewalNights = nights;
+                    return true;
+                }
+            }
+            stay.renewalChecked = true;
+            stay.renewalRequested = false;
+            return false;
+        }
+
+        //前台再次核对实际钱包余额和当前报价。
         private void TryRenew(HotelStay stay)
         {
-            if (!stay.renewalRequested || !CanRenew(stay))
-            {
-                stay.renewalChecked = true;
-                stay.renewalRequested = false;
-                return;
-            }
-            int price = Quote(stay);
-            int nights = Mathf.Clamp(stay.renewalNights, 1, HotelTuningDef.Current.maxTotalNights - stay.bookedNights);
-            int remainingDays = Mathf.Max(0, Mathf.CeilToInt((stay.checkoutTick - Find.TickManager.TicksGame) / 60000f));
-            while (nights > 1 && stay.guests.Where((g, i) => g.wallet + g.account < nights * Share(price, stay.guests.Count, i)
-                + (remainingDays + nights) * g.dailyFoodBudget + HotelTuningDef.Current.departureReserve).Any()) nights--;
-            if (stay.guests.Where((g, i) => g.wallet < Share(price, stay.guests.Count, i) * nights).Any()) return;
+            if (!PrepareRenewal(stay, out int price)) return;
+            int nights = stay.renewalNights;
             for (int n = 0; n < nights; n++) stay.nightPrices.Add(price);
             for (int i = 0; i < stay.guests.Count; i++)
             {

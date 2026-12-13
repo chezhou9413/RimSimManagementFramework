@@ -55,6 +55,10 @@ namespace SimManagementLib.Api
     /// </summary>
     public static class SimShopReviewApi
     {
+        //仅在扩展已记录该业务完成时调用。
+        public static void ReleaseReviewKey(string id) =>
+            Current.Game?.GetComponent<GameComp.GameComponent_CustomerReviewManager>()?.ReleaseReviewKey(id);
+
         private static readonly List<CustomerReviewSnapshotWorker> Workers = new List<CustomerReviewSnapshotWorker>();
 
         //直接保存玩法已计算的评价，不经过模型请求或评价快照队列。

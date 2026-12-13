@@ -713,8 +713,6 @@ namespace SimManagementLib.Tool
                     }
 
                     slot.serviceDefName = slot.serviceDefName ?? "";
-                    if (!slot.priceOverrideEnabled && slot.priceOverride > 0f)
-                        slot.priceOverrideEnabled = true;
                     slot.priceOverride = Math.Max(0f, slot.priceOverride);
                 }
             }

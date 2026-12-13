@@ -1,6 +1,6 @@
-using System.Collections.Generic;
 using System.Linq;
 using RimSimHotelExtension.GameComp;
+using RimSimHotelExtension.Models;
 using RimSimHotelExtension.Spa;
 using RimSimHotelExtension.Tool;
 using SimManagementLib.Api;
@@ -17,6 +17,7 @@ namespace RimSimHotelExtension.UI
         private sealed class Draft : PageScroll
         {
             public bool enabled;
+            public SpaAccess access;
             public int wood, stone, sort;
             public string woodBuf, stoneBuf;
         }
@@ -36,6 +37,7 @@ namespace RimSimHotelExtension.UI
             return new Draft
             {
                 enabled = settings.spaEnabled,
+                access = settings.spaAccess,
                 wood = settings.woodSpaPrice,
                 stone = settings.stoneSpaPrice,
                 woodBuf = settings.woodSpaPrice.ToString(),
@@ -98,7 +100,7 @@ namespace RimSimHotelExtension.UI
             float innerW = Mathf.Max(1f, width - pad * 2f);
             float ctrlH = HotelUi.Line;
             bool stackTwo = innerW < 500f;
-            float cardH = pad + ctrlH + 8f + (stackTwo ? (ctrlH + 6f) * 2f : ctrlH + 8f) + ctrlH + pad;
+            float cardH = pad + (ctrlH + 8f) * 2f + (stackTwo ? (ctrlH + 6f) * 2f : ctrlH + 8f) + ctrlH + pad;
             float startY = y;
             ShopUiVisualUtility.DrawSection(new Rect(0f, startY, width, cardH));
 
@@ -106,6 +108,9 @@ namespace RimSimHotelExtension.UI
             if (HotelUi.TogglePill(new Rect(pad, cy, innerW, ctrlH), HotelText.T("RSH.Text.AcceptSpaAdmissions"), draft.enabled,
                 HotelText.T("RSH.Ui.Open"), HotelText.T("RSH.Ui.Paused"), HotelText.T("RSH.Text.PaymentFollowsReservationOfABathingSlotAnd")))
                 draft.enabled = !draft.enabled;
+            cy += ctrlH + 8f;
+
+            DrawAccess(new Rect(pad, cy, innerW, ctrlH), draft);
             cy += ctrlH + 8f;
 
             string unit = HotelText.T("RSH.Ui.SilverPerVisitShort");
@@ -134,6 +139,23 @@ namespace RimSimHotelExtension.UI
                 HotelUi.SortMenu(sorts, draft.sort, value => { draft.sort = value; draft.position = Vector2.zero; });
 
             y = startY + cardH + 10f;
+        }
+
+        //接待范围跟随本店草稿保存，自动模式也可用于没有客房的独立温泉。
+        private static void DrawAccess(Rect rect, Draft draft)
+        {
+            string[] options =
+            {
+                HotelText.T("RSH.Text.SpaAutoAccess"),
+                HotelText.T("RSH.Text.SpaResidentsOnly"),
+                HotelText.T("RSH.Text.SpaPublic")
+            };
+            float labelWidth = Mathf.Min(rect.width * 0.33f, 160f);
+            var label = new Rect(rect.x, rect.y, labelWidth, rect.height);
+            ShopUiVisualUtility.DrawCellLabel(label, HotelText.T("RSH.Text.SpaAccess"), ShopUiVisualUtility.MutedText);
+            var button = new Rect(label.xMax + 6f, rect.y, rect.width - labelWidth - 6f, rect.height);
+            if (HotelUi.Button(button, options[(int)draft.access] + "  ▾"))
+                HotelUi.SortMenu(options, (int)draft.access, value => draft.access = (SpaAccess)value);
         }
 
         //绘制单个温泉池卡片行，含图标、状态徽章、池位进度条与在池住客名。
@@ -203,7 +225,7 @@ namespace RimSimHotelExtension.UI
             }));
         }
 
-        //保存只修改新温泉会话的配置，并同步刷新商店来客快照。
+        //范围适用于新订单和未购票的队列，已付款的会话继续履约。
         public override void OnSave(ShopUiContext context)
         {
             if (context is not ShopManagerUiContext shopContext) return;
@@ -212,6 +234,7 @@ namespace RimSimHotelExtension.UI
             var manager = HotelMapComponent.For(shopContext.Shop.Map);
             var settings = manager.SettingsFor(shopContext.Shop);
             settings.spaEnabled = draft.enabled;
+            settings.spaAccess = draft.access;
             settings.woodSpaPrice = draft.wood;
             settings.stoneSpaPrice = draft.stone;
             manager.NotifyShopChanged(shopContext.Shop);

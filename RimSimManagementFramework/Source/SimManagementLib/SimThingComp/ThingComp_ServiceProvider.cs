@@ -144,8 +144,7 @@ namespace SimManagementLib.SimThingComp
             Scribe_Values.Look(ref maxSimultaneousUsers, "maxSimultaneousUsers", 1);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                if (priceOverride > 0f)
-                    priceOverrideEnabled = true;
+                //关闭覆盖时保留草稿价格，启用状态只取显式开关。
                 priceOverride = Math.Max(0f, priceOverride);
                 maxSimultaneousUsers = Math.Max(1, maxSimultaneousUsers);
             }
