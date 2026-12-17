@@ -10,7 +10,7 @@ namespace SimManagementLib.SimThingClass
     //货柜商品配置模块，职责是枚举启用商品并把玩家设置限制在货柜总容量内。
     public partial class Building_SimContainer
     {
-        //枚举当前配置中全部允许销售的商品定义。
+        //补货和购物只遍历已启用商品及尚未取走的库存，避免每个货柜扫描整个分类。
         public virtual IEnumerable<ThingDef> ActiveDefs
         {
             get
@@ -21,12 +21,20 @@ namespace SimManagementLib.SimThingClass
                 if (!comp.AllowsGoodsCategory(comp.ActiveGoodsDefName))
                     yield break;
 
-                IReadOnlyList<RuntimeGoodsItem> items = GoodsCatalog.GetItems(comp.ActiveGoodsDefName);
-                for (int i = 0; i < items.Count; i++)
+                RuntimeGoodsCategory category = GoodsCatalog.GetCategory(comp.ActiveGoodsDefName);
+                if (category == null) yield break;
+                foreach (var entry in comp.itemData)
                 {
-                    ThingDef thingDef = items[i]?.thingDef;
+                    if (entry.Value?.enabled != true) continue;
+                    ThingDef thingDef = category.FindDef(entry.Key);
                     if (thingDef != null && comp.AllowsThingDef(thingDef))
                         yield return thingDef;
+                }
+                RebuildStoredCountCacheIfNeeded();
+                foreach (ThingDef def in storedCountCache.Keys)
+                {
+                    if (comp.itemData.TryGetValue(def.defName, out GoodsItemData data) && data?.enabled == true) continue;
+                    if (category.Contains(def) && comp.AllowsThingDef(def)) yield return def;
                 }
             }
         }

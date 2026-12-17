@@ -1,4 +1,5 @@
 ﻿using SimManagementLib.SimDef;
+using SimManagementLib.Api;
 using SimManagementLib.SimThingClass;
 using SimManagementLib.SimThingComp;
 using SimManagementLib.Tool;
@@ -11,9 +12,7 @@ using RimWorld;
 
 namespace SimManagementLib.SimDialog
 {
-    /// <summary>
-    /// 负责绘制和保存单个货柜的商品分类、目标库存、价格与库存状态。
-    /// </summary>
+    //编辑单个货柜的上架商品、库存目标和价格。
     public class Dialog_GoodsManager : Window
     {
         // 尺寸与布局常量。
@@ -30,7 +29,7 @@ namespace SimManagementLib.SimDialog
         private const float RowPad = 8f;
         private const float HeaderH = 30f;
         private const float BottomH = 74f;
-        private const float SearchBarH = 30f;
+        private static float SearchBarH => ShopUiVisualUtility.ControlHeight() + 6f;
         private const float ScrW = 16f;
         private const int PendingEvictPreviewLimit = 6;
 
@@ -57,7 +56,7 @@ namespace SimManagementLib.SimDialog
 
         private string searchQuery = "";
         private readonly List<ThingDef> filteredItemsCache = new List<ThingDef>();
-        private string filteredCategoryCacheId = "";
+        private Pojo.RuntimeGoodsCategory filteredCategoryCache;
         private string filteredSearchCache = "";
         private int filteredSourceCount = -1;
         private readonly Dictionary<ThingDef, int> storedCountCache = new Dictionary<ThingDef, int>();
@@ -103,14 +102,15 @@ namespace SimManagementLib.SimDialog
             draftItemData = comp.CloneItemData();
         }
 
-        /// <summary>
-        /// 获取指定商品的草稿配置，负责在玩家真正编辑该商品时创建缺失记录。
-        /// </summary>
-        private GoodsItemData GetDraftItem(ThingDef td)
+        //首次勾选时才生成建议值，已有手调记录始终优先。
+        private GoodsItemData GetDraftItem(ThingDef td, int remaining)
         {
-            if (!draftItemData.TryGetValue(td.defName, out var d))
-                draftItemData[td.defName] = d = new GoodsItemData();
-            return d;
+            if (draftItemData.TryGetValue(td.defName, out GoodsItemData item)) return item;
+            item = new GoodsItemData();
+            if (GoodsCatalog.GetCategory(draftActiveDefName).IsAdaptive(td))
+                (item.price, item.count, item.restockThreshold) = AdaptiveGoodsUtility.Suggest(td, remaining);
+            draftItemData.Add(td.defName, item);
+            return item;
         }
 
         /// <summary>
@@ -166,7 +166,9 @@ namespace SimManagementLib.SimDialog
             Rect viewR = new Rect(0f, 0f, rect.width - ScrW, (allDefs.Count + 1) * itemH);
 
             Widgets.BeginScrollView(outR, ref sideScroll, viewR);
-            for (int i = 0; i < allDefs.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(sideScroll.y / itemH));
+            int end = Mathf.Min(allDefs.Count, Mathf.CeilToInt((sideScroll.y + outR.height) / itemH));
+            for (int i = first; i < end; i++)
             {
                 Pojo.RuntimeGoodsCategory def = allDefs[i];
                 Rect ir = new Rect(0f, i * itemH, viewR.width, itemH);
@@ -213,13 +215,9 @@ namespace SimManagementLib.SimDialog
             }
 
             Rect searchR = new Rect(rect.x, rect.y, rect.width, SearchBarH);
-            searchQuery = Widgets.TextField(new Rect(searchR.x, searchR.y, 200f, 24f), searchQuery);
-            if (string.IsNullOrEmpty(searchQuery))
-            {
-                GUI.color = new Color(0.5f, 0.5f, 0.5f);
-                Widgets.Label(new Rect(searchR.x + 6f, searchR.y + 2f, 190f, 24f), SimTranslation.T("RSMF.GoodsManager.SearchPlaceholder"));
-                GUI.color = Color.white;
-            }
+            float searchWidth = Mathf.Min(410f, searchR.width * 0.55f);
+            searchQuery = ShopUiVisualUtility.DrawSearchField(new Rect(searchR.x, searchR.y, searchWidth, SearchBarH - 6f),
+                searchQuery, SimTranslation.T("RSMF.CustomGoods.SearchPlaceholder"));
 
             List<ThingDef> filteredList = GetFilteredItems(def);
 
@@ -232,7 +230,7 @@ namespace SimManagementLib.SimDialog
                 Text.Anchor = TextAnchor.MiddleRight;
                 Text.Font = GameFont.Tiny;
                 GUI.color = targetTotal <= storage.MaxTotalCapacity ? CStockOk : CStockNo;
-                Widgets.Label(new Rect(searchR.x + 220f, searchR.y, searchR.width - 220f, 24f), capText);
+                Widgets.Label(new Rect(searchR.x + searchWidth + 8f, searchR.y, searchR.width - searchWidth - 44f, SearchBarH - 6f), capText);
                 Text.Anchor = TextAnchor.UpperLeft;
                 Text.Font = GameFont.Small;
                 GUI.color = Color.white;
@@ -306,7 +304,7 @@ namespace SimManagementLib.SimDialog
             Widgets.Checkbox(x, row.y + (RowH - CheckSz) / 2f, ref nowEnabled, CheckSz, paintable: true);
             if (nowEnabled != previousEnabled)
             {
-                d = GetDraftItem(td);
+                d ??= GetDraftItem(td, GetSliderMaxCount() - GetDraftTargetTotal(activeDef));
                 d.enabled = nowEnabled;
                 if (d.enabled && d.count <= 0)
                 {
@@ -335,7 +333,6 @@ namespace SimManagementLib.SimDialog
             rightX -= FieldW;
             if (nowEnabled)
             {
-                d = d ?? GetDraftItem(td);
                 // 初始化价格输入缓存时补齐默认价格，保证输入框和数据一致。
                 if (d.priceBuffer == null)
                 {
@@ -353,7 +350,6 @@ namespace SimManagementLib.SimDialog
             rightX -= ThresholdFieldW;
             if (nowEnabled)
             {
-                d = d ?? GetDraftItem(td);
                 EnsureRestockThresholdBuffer(d);
                 int prevThreshold = d.restockThreshold;
                 Widgets.TextFieldNumeric(new Rect(rightX, ctrlY, ThresholdFieldW, 24f), ref d.restockThreshold, ref d.restockThresholdBuffer, 0, Mathf.Max(0, d.count));
@@ -370,7 +366,6 @@ namespace SimManagementLib.SimDialog
             rightX -= FieldW;
             if (nowEnabled)
             {
-                d = d ?? GetDraftItem(td);
                 if (d.countBuffer == null) d.countBuffer = d.count.ToString();
                 int prevCount = d.count;
                 Widgets.TextFieldNumeric(new Rect(rightX, ctrlY, FieldW, 24f), ref d.count, ref d.countBuffer, 0, GetSliderMaxCount());
@@ -389,7 +384,6 @@ namespace SimManagementLib.SimDialog
             rightX -= SliderW;
             if (nowEnabled)
             {
-                d = d ?? GetDraftItem(td);
                 int sliderMax = GetSliderMaxCount();
                 int newCount = Mathf.RoundToInt(Widgets.HorizontalSlider(new Rect(rightX, row.y + (RowH - 22f) / 2f, SliderW, 22f), d.count, 0f, sliderMax, true, null, "0", sliderMax.ToString(), 1f));
                 if (newCount != d.count)
@@ -672,39 +666,42 @@ namespace SimManagementLib.SimDialog
             Text.Anchor = TextAnchor.UpperLeft;
         }
 
-        /// <summary>
-        /// 批量启用或禁用当前分类商品，负责在玩家点击全选或清空时更新草稿配置。
-        /// </summary>
+        //批量操作只处理搜索结果，优先保留已配置的库存并在容量用尽时停止建档。
         private void ToggleAllCurrentDef(bool enable)
         {
             Pojo.RuntimeGoodsCategory def = GoodsCatalog.GetCategory(draftActiveDefName);
             if (def == null) return;
-            for (int i = 0; i < def.Items.Count; i++)
+            int remaining = GetSliderMaxCount() - GetDraftTargetTotal(def);
+            bool full = false;
+            foreach (ThingDef td in GetFilteredItems(def))
             {
-                ThingDef td = def.Items[i]?.thingDef;
-                if (td == null) continue;
-                var d = GetDraftItem(td);
-                d.enabled = enable;
-                if (enable && d.count <= 0) { d.count = 1; d.countBuffer = "1"; }
-                if (enable)
+                if (!enable)
                 {
-                    d.restockThreshold = GoodsItemData.NormalizeRestockThreshold(d.restockThreshold, d.count);
-                    d.restockThresholdBuffer = d.restockThreshold.ToString();
+                    if (TryGetDraftItem(td, out GoodsItemData existing)) existing.enabled = false;
+                    continue;
                 }
-                // 全选时同步补齐未设置价格的商品，避免后续保存出 0 价。
-                if (enable && d.price <= 0f)
+                if (TryGetDraftItem(td, out GoodsItemData d) && d.enabled && d.count > 0) continue;
+                if (remaining <= 0)
+                {
+                    full = true;
+                    break;
+                }
+                d ??= GetDraftItem(td, remaining);
+                d.enabled = true;
+                if (d.count > remaining) full = true;
+                d.count = Mathf.Clamp(d.count, 1, remaining);
+                d.countBuffer = d.count.ToString();
+                d.restockThreshold = d.EffectiveRestockThreshold;
+                d.restockThresholdBuffer = d.restockThreshold.ToString();
+                if (d.price <= 0f)
                 {
                     d.price = td.BaseMarketValue > 0f ? td.BaseMarketValue : 1f;
                     d.priceBuffer = d.price.ToString("F0");
                 }
+                remaining -= d.count;
             }
             MarkDraftInventoryViewDirty();
-
-            int trimmed = ClampDraftCapacity(def);
-            if (trimmed > 0)
-            {
-                Messages.Message(SimTranslation.T("RSMF.GoodsManager.AutoTrimNotice", trimmed.Named("trimmed")), MessageTypeDefOf.NeutralEvent, false);
-            }
+            if (full) Messages.Message(SimTranslation.T("RSMF.GoodsManager.CapacityReached"), MessageTypeDefOf.NeutralEvent, false);
         }
 
         //批量设置当前分类的补货阈值，职责是把所有已启用商品的阈值同步到各自目标库存。
@@ -714,11 +711,10 @@ namespace SimManagementLib.SimDialog
             if (def == null) return;
 
             bool changed = false;
-            for (int i = 0; i < def.Items.Count; i++)
+            foreach (var pair in draftItemData)
             {
-                ThingDef thingDef = def.Items[i]?.thingDef;
-                if (!TryGetDraftItem(thingDef, out GoodsItemData data) || !data.enabled)
-                    continue;
+                GoodsItemData data = pair.Value;
+                if (!data.enabled || def.FindDef(pair.Key) == null) continue;
 
                 int maximum = Mathf.Max(0, data.count);
                 if (data.restockThreshold == maximum && data.restockThresholdBuffer == maximum.ToString())
@@ -733,9 +729,7 @@ namespace SimManagementLib.SimDialog
                 MarkDraftInventoryViewDirty();
         }
 
-        /// <summary>
-        /// 获取当前分类的目标库存总量，负责缓存容量摘要避免每帧重复遍历整类商品。
-        /// </summary>
+        //只累加本分类中已有草稿的目标量。
         private int GetDraftTargetTotal(Pojo.RuntimeGoodsCategory def)
         {
             if (def == null) return 0;
@@ -744,12 +738,10 @@ namespace SimManagementLib.SimDialog
                 return cachedDraftTargetTotal;
 
             int total = 0;
-            for (int i = 0; i < def.Items.Count; i++)
+            foreach (var pair in draftItemData)
             {
-                ThingDef td = def.Items[i]?.thingDef;
-                if (td == null) continue;
-                if (!draftItemData.TryGetValue(td.defName, out GoodsItemData d) || d == null) continue;
-                if (!d.enabled || d.count <= 0) continue;
+                GoodsItemData d = pair.Value;
+                if (!d.enabled || d.count <= 0 || def.FindDef(pair.Key) == null) continue;
                 total += d.count;
             }
 
@@ -759,9 +751,7 @@ namespace SimManagementLib.SimDialog
             return cachedDraftTargetTotal;
         }
 
-        /// <summary>
-        /// 将草稿目标数量限制在货柜容量内，负责保存或批量操作前裁剪超额目标。
-        /// </summary>
+        //按分类顺序裁剪超额目标，未勾选过的商品不写入货柜。
         private int ClampDraftCapacity(Pojo.RuntimeGoodsCategory def)
         {
             if (storage == null || def == null) return 0;
@@ -773,8 +763,7 @@ namespace SimManagementLib.SimDialog
             for (int i = 0; i < def.Items.Count; i++)
             {
                 ThingDef td = def.Items[i]?.thingDef;
-                if (td == null) continue;
-                GoodsItemData d = GetDraftItem(td);
+                if (!TryGetDraftItem(td, out GoodsItemData d)) continue;
 
                 if (!d.enabled || d.count <= 0)
                 {
@@ -887,12 +876,12 @@ namespace SimManagementLib.SimDialog
         /// </summary>
         private List<ThingDef> GetFilteredItems(Pojo.RuntimeGoodsCategory def)
         {
-            string categoryId = def?.categoryId ?? "";
-            string search = searchQuery ?? "";
+            string search = searchQuery.Trim();
             int sourceCount = def?.Items?.Count ?? 0;
-            if (filteredCategoryCacheId == categoryId && filteredSearchCache == search && filteredSourceCount == sourceCount)
+            if (filteredCategoryCache == def && filteredSearchCache == search && filteredSourceCount == sourceCount)
                 return filteredItemsCache;
 
+            listScroll = Vector2.zero;
             filteredItemsCache.Clear();
             if (def?.Items != null)
             {
@@ -901,13 +890,12 @@ namespace SimManagementLib.SimDialog
                     ThingDef thingDef = def.Items[i]?.thingDef;
                     if (thingDef == null) continue;
                     if (!comp.AllowsThingDef(thingDef)) continue;
-                    if (!string.IsNullOrEmpty(search) && (thingDef.label ?? "").IndexOf(search, System.StringComparison.OrdinalIgnoreCase) < 0)
-                        continue;
+                    if (!CustomGoodsDatabase.MatchesSearch(thingDef, search)) continue;
                     filteredItemsCache.Add(thingDef);
                 }
             }
 
-            filteredCategoryCacheId = categoryId;
+            filteredCategoryCache = def;
             filteredSearchCache = search;
             filteredSourceCount = sourceCount;
             return filteredItemsCache;
@@ -954,7 +942,7 @@ namespace SimManagementLib.SimDialog
         /// </summary>
         private void InvalidateFilteredItemsCache()
         {
-            filteredCategoryCacheId = "";
+            filteredCategoryCache = null;
             filteredSearchCache = "";
             filteredSourceCount = -1;
         }

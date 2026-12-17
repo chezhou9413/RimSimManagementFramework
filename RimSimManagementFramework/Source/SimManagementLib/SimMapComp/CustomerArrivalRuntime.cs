@@ -8,7 +8,7 @@ using Verse;
 
 namespace SimManagementLib.SimMapComp
 {
-    //类职责：维护商店吸引力快照和刷新游标，把商店与顾客类型匹配计算分摊到固定预算。
+    //维护商店吸引力快照和刷新游标，按预算计算可接待的客群。
     internal sealed class CustomerArrivalRuntime
     {
         private const int CatalogCheckIntervalTicks = 120;
@@ -124,12 +124,12 @@ namespace SimManagementLib.SimMapComp
             dirtyIds.Clear();
         }
 
-        //标记商店快照失效，职责是用集合合并同 tick 的重复通知。
+        //先登记区划，首次计算中断时仍能在下一轮按未就绪商店处理。
         public void MarkDirty(Zone_Shop shop)
         {
             if (shop == null || shop.Map != map) return;
             if (!contexts.ContainsKey(shop.ID))
-                contexts[shop.ID] = null;
+                contexts[shop.ID] = new CustomerArrivalShopContext { Shop = shop };
             if (dirtyIds.Add(shop.ID))
                 dirtyQueue.Enqueue(shop.ID);
         }

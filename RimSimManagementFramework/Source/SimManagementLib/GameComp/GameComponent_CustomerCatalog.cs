@@ -7,9 +7,7 @@ using Verse;
 
 namespace SimManagementLib.GameComp
 {
-    /// <summary>
-    /// 维护运行时顾客目录，负责合并 CustomerKindDef 模板和玩家注册数据。
-    /// </summary>
+    //合并顾客模板与玩家注册数据，恢复本局顾客信息。
     public class GameComponent_CustomerCatalog : GameComponent
     {
         private Dictionary<string, RuntimeCustomerKind> kindsById = new Dictionary<string, RuntimeCustomerKind>();
@@ -31,10 +29,18 @@ namespace SimManagementLib.GameComp
             }
         }
 
+        //生成首批顾客前准备好本局的客群。
         public override void FinalizeInit()
         {
             base.FinalizeInit();
             EnsureInitialized();
+        }
+
+        //世界和地图加载完毕后，同步原有顾客派系与本局各派系的关系。
+        public override void LoadedGame()
+        {
+            base.LoadedGame();
+            CustomerNeutralFactionUtility.RestoreCustomerRelations();
         }
 
         /// <summary>

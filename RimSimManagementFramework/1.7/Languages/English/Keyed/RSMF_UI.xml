@@ -461,8 +461,8 @@
   <RSMF.GoodsManager.PendingEvictWarning>⚠️ Warning: after saving, {count} item types will be removed from storage: {names}</RSMF.GoodsManager.PendingEvictWarning>
   <RSMF.GoodsManager.PendingEvictMore>{count} more</RSMF.GoodsManager.PendingEvictMore>
   <RSMF.GoodsManager.CapacityText>Capacity: {current}/{max}</RSMF.GoodsManager.CapacityText>
-  <RSMF.GoodsManager.SelectAllPage>Select all page</RSMF.GoodsManager.SelectAllPage>
-  <RSMF.GoodsManager.ClearAllPage>Clear page</RSMF.GoodsManager.ClearAllPage>
+  <RSMF.GoodsManager.SelectAllPage>Select results</RSMF.GoodsManager.SelectAllPage>
+  <RSMF.GoodsManager.ClearAllPage>Clear results</RSMF.GoodsManager.ClearAllPage>
   <RSMF.GoodsManager.MaxAllRestockThresholds>Max all thresholds</RSMF.GoodsManager.MaxAllRestockThresholds>
   <RSMF.GoodsManager.MaxAllRestockThresholdsTip>Sets the restock threshold of every enabled item in the current category to its target stock.</RSMF.GoodsManager.MaxAllRestockThresholdsTip>
   <RSMF.GoodsManager.Save>Save</RSMF.GoodsManager.Save>
@@ -758,6 +758,20 @@
   <RSMF.CustomGoods.ExportBase64>Export code</RSMF.CustomGoods.ExportBase64>
   <RSMF.CustomGoods.ImportBase64>Import code</RSMF.CustomGoods.ImportBase64>
   <RSMF.CustomGoods.CategoryListTitle>Goods categories</RSMF.CustomGoods.CategoryListTitle>
+  <RSMF.Adaptive.All>Auto-register all goods</RSMF.Adaptive.All>
+  <RSMF.Adaptive.Selected>Auto-register selection</RSMF.Adaptive.Selected>
+  <RSMF.Adaptive.Filtered>Auto-register filtered goods</RSMF.Adaptive.Filtered>
+  <RSMF.Adaptive.ToDraft>Auto-add all to draft</RSMF.Adaptive.ToDraft>
+  <RSMF.Adaptive.Tip>Adds only unregistered items. XML and manual categories take priority. When first stocked in a standard cabinet, suggested prices, targets and restock thresholds reflect market value, use, stack size and capacity.</RSMF.Adaptive.Tip>
+  <RSMF.Adaptive.Saved>Registered {added} items in {categories} categories. Skipped {skipped} registered items.</RSMF.Adaptive.Saved>
+  <RSMF.Adaptive.NoChange>No new goods to register. Skipped {skipped} items.</RSMF.Adaptive.NoChange>
+  <RSMF.Adaptive.Draft>Added {added} items to {categories} categories in the draft. Skipped {skipped} items. Save to apply.</RSMF.Adaptive.Draft>
+  <RSMF.Adaptive.Other>Other goods</RSMF.Adaptive.Other>
+  <RSMF.Adaptive.Search>Search all registered categories by item name, defName, mod name or package ID.</RSMF.Adaptive.Search>
+  <RSMF.Adaptive.Matches>All categories · {count} matches</RSMF.Adaptive.Matches>
+  <RSMF.Adaptive.Badge>Auto</RSMF.Adaptive.Badge>
+  <RSMF.Adaptive.Values>Price {price} · Stock {stock} · Refill ≤{threshold}</RSMF.Adaptive.Values>
+  <RSMF.GoodsManager.CapacityReached>Cabinet full. Existing targets were kept and new goods filled the remaining capacity.</RSMF.GoodsManager.CapacityReached>
   <RSMF.CustomGoods.NewCustomCategory>New custom category</RSMF.CustomGoods.NewCustomCategory>
   <RSMF.CustomGoods.Create>Create</RSMF.CustomGoods.Create>
   <RSMF.CustomGoods.ItemCount>{count} items</RSMF.CustomGoods.ItemCount>
@@ -768,11 +782,11 @@
   <RSMF.CustomGoods.Rename>Rename</RSMF.CustomGoods.Rename>
   <RSMF.CustomGoods.DeleteCategory>Delete</RSMF.CustomGoods.DeleteCategory>
   <RSMF.CustomGoods.CurrentItems>Goods in current category</RSMF.CustomGoods.CurrentItems>
-  <RSMF.CustomGoods.LockedTip>"Default" marks built-in goods (locked); "Custom" marks player-added goods that can be removed.</RSMF.CustomGoods.LockedTip>
+  <RSMF.CustomGoods.LockedTip>Search covers all categories. XML goods are locked. Auto and custom entries can be removed. Green values are suggestions.</RSMF.CustomGoods.LockedTip>
   <RSMF.CustomGoods.MarketValue>Market {value}</RSMF.CustomGoods.MarketValue>
   <RSMF.CustomGoods.Remove>Remove</RSMF.CustomGoods.Remove>
   <RSMF.CustomGoods.AvailableItems>Available goods</RSMF.CustomGoods.AvailableItems>
-  <RSMF.CustomGoods.SearchPlaceholder>Search by name or keyword</RSMF.CustomGoods.SearchPlaceholder>
+  <RSMF.CustomGoods.SearchPlaceholder>Search by item name, defName, mod name or package ID</RSMF.CustomGoods.SearchPlaceholder>
   <RSMF.CustomGoods.TotalPaged>{count} total, paged</RSMF.CustomGoods.TotalPaged>
   <RSMF.CustomGoods.PrevPage>Previous</RSMF.CustomGoods.PrevPage>
   <RSMF.CustomGoods.NextPage>Next</RSMF.CustomGoods.NextPage>

@@ -1,6 +1,6 @@
 using RimWorld;
+using SimManagementLib.Api;
 using SimManagementLib.Pojo;
-using SimManagementLib.SimDef;
 using SimManagementLib.Tool;
 using System;
 using System.Collections.Generic;
@@ -10,9 +10,7 @@ using Verse;
 
 namespace SimManagementLib.SimDialog
 {
-    /// <summary>
-    /// 提供玩家自定义商品类型和商品关联的游戏内编辑窗口。
-    /// </summary>
+    //编辑商品类型和全局商品关联。
     public partial class Dialog_CustomGoodsRegistry : Window
     {
         private const float HeaderHeight = 76f;
@@ -20,9 +18,8 @@ namespace SimManagementLib.SimDialog
         private const float SidebarFooterHeight = 88f;
         private const float SectionGap = 14f;
         private const float CategoryRowHeight = 70f;
-        private const float ItemCardHeight = 102f;
-        private const float ItemCardMinWidth = 190f;
-        private const float BrowserRowHeight = 48f;
+        private static float BrowserRowHeight => Mathf.Max(48f, ShopUiVisualUtility.LineHeight(GameFont.Small)
+            + ShopUiVisualUtility.LineHeight(GameFont.Tiny) + 12f);
         private const int BrowserPageSize = 14;
         private const float ScrollbarWidth = 16f;
         private const float CloseXReservedWidth = Widgets.CloseButtonSize + Widgets.CloseButtonMargin * 2f + 18f;
@@ -37,6 +34,8 @@ namespace SimManagementLib.SimDialog
         private static readonly Color LockedBadge = new Color(0.90f, 0.66f, 0.24f, 0.20f);
 
         private CustomGoodsDatabaseData draftData;
+        private readonly Dictionary<string, RuntimeGoodsCategory> categoriesById = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, RuntimeGoodsItem> itemsById = new();
         private List<RuntimeGoodsCategory> previewCategories = new List<RuntimeGoodsCategory>();
         private List<ThingDef> allCandidateThings = new List<ThingDef>();
         private List<ThingCategoryDef> candidateThingCategories = new List<ThingCategoryDef>();
@@ -159,9 +158,7 @@ namespace SimManagementLib.SimDialog
             GUI.color = Color.white;
         }
 
-        /// <summary>
-        /// 绘制商品类型列表和新建类型输入区。
-        /// </summary>
+        //绘制批量注册入口、可见分类和新建类型输入区。
         private void DrawSidebar(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, PanelBg);
@@ -173,20 +170,29 @@ namespace SimManagementLib.SimDialog
             GUI.color = Color.white;
             Widgets.Label(titleRect, SimTranslation.T("RSMF.CustomGoods.CategoryListTitle"));
 
-            Rect listRect = new Rect(rect.x + 12f, titleRect.yMax + 8f, rect.width - 24f, Mathf.Max(0f, rect.height - SidebarFooterHeight - titleRect.height - 26f));
+            Rect autoRect = new Rect(rect.x + 12f, titleRect.yMax + 4f, rect.width - 24f, ShopUiVisualUtility.ControlHeight());
+            TooltipHandler.TipRegion(autoRect, SimTranslation.T("RSMF.Adaptive.Tip"));
+            if (SimUiStyle.DrawPrimaryButton(autoRect, SimTranslation.T(dirty ? "RSMF.Adaptive.ToDraft" : "RSMF.Adaptive.All"))
+                && AdaptiveGoodsUtility.Register(draftData, allCandidateThings, !dirty) > 0)
+            {
+                RebuildPreviewFromDraft();
+                EnsureValidSelection();
+            }
             Rect footerRect = new Rect(rect.x + 12f, rect.yMax - SidebarFooterHeight, rect.width - 24f, SidebarFooterHeight - 12f);
+            Rect listRect = new Rect(autoRect.x, autoRect.yMax + 8f, autoRect.width, Mathf.Max(0f, footerRect.y - autoRect.yMax - 14f));
 
             float viewHeight = Mathf.Max(listRect.height, previewCategories.Count * (CategoryRowHeight + 6f));
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, listRect.width - ScrollbarWidth), viewHeight);
 
             Widgets.BeginScrollView(listRect, ref categoryScroll, viewRect);
-            float y = 0f;
-            for (int i = 0; i < previewCategories.Count; i++)
+            float stride = CategoryRowHeight + 6f;
+            int first = Mathf.Max(0, Mathf.FloorToInt(categoryScroll.y / stride));
+            int end = Mathf.Min(previewCategories.Count, Mathf.CeilToInt((categoryScroll.y + listRect.height) / stride));
+            for (int i = first; i < end; i++)
             {
                 RuntimeGoodsCategory category = previewCategories[i];
-                Rect rowRect = new Rect(0f, y, viewRect.width, CategoryRowHeight);
+                Rect rowRect = new Rect(0f, i * stride, viewRect.width, CategoryRowHeight);
                 DrawCategoryRow(rowRect, category);
-                y += CategoryRowHeight + 6f;
             }
             Widgets.EndScrollView();
 
@@ -232,6 +238,8 @@ namespace SimManagementLib.SimDialog
             {
                 selectedCategoryId = category.categoryId;
                 selectedCategoryLabelBuffer = category.label;
+                registrySearch = "";
+                registrySearchDirty = true;
                 currentItemsScroll = Vector2.zero;
                 browserScroll = Vector2.zero;
                 browserPageIndex = 0;
@@ -314,94 +322,6 @@ namespace SimManagementLib.SimDialog
         }
 
         /// <summary>
-        /// 绘制当前商品类型中已经包含的商品。
-        /// </summary>
-        private void DrawSelectedItems(Rect rect, RuntimeGoodsCategory category)
-        {
-            Widgets.DrawBoxSolid(rect, PanelBg);
-            SimUiStyle.DrawBorder(rect, new Color(1f, 1f, 1f, 0.08f));
-
-            Text.Font = GameFont.Small;
-            GUI.color = Color.white;
-            Widgets.Label(new Rect(rect.x + 16f, rect.y + 10f, 220f, Text.LineHeightOf(GameFont.Small) + 4f), SimTranslation.T("RSMF.CustomGoods.CurrentItems"));
-
-            Text.Font = GameFont.Tiny;
-            GUI.color = MutedText;
-            Widgets.Label(new Rect(rect.x + 16f, rect.y + 36f, rect.width - 32f, Text.LineHeightOf(GameFont.Tiny) + 2f), SimTranslation.T("RSMF.CustomGoods.LockedTip"));
-
-            Rect listRect = new Rect(rect.x + 12f, rect.y + 62f, rect.width - 24f, Mathf.Max(0f, rect.height - 74f));
-            int columns = Mathf.Max(1, Mathf.FloorToInt((listRect.width - ScrollbarWidth) / (ItemCardMinWidth + 10f)));
-            float cardWidth = Mathf.Max(120f, (listRect.width - (columns - 1) * 10f - ScrollbarWidth) / columns);
-            int rows = Mathf.CeilToInt(category.Items.Count / (float)columns);
-            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, listRect.width - ScrollbarWidth), Mathf.Max(listRect.height, rows * (ItemCardHeight + 10f)));
-
-            Widgets.BeginScrollView(listRect, ref currentItemsScroll, viewRect);
-            float rowStride = ItemCardHeight + 10f;
-            int firstVisibleRow = Mathf.Max(0, Mathf.FloorToInt(currentItemsScroll.y / rowStride));
-            int lastVisibleRow = Mathf.Min(rows - 1, Mathf.CeilToInt((currentItemsScroll.y + listRect.height) / rowStride));
-            for (int row = firstVisibleRow; row <= lastVisibleRow; row++)
-            {
-                for (int column = 0; column < columns; column++)
-                {
-                    int itemIndex = row * columns + column;
-                    if (itemIndex < 0 || itemIndex >= category.Items.Count)
-                        continue;
-
-                    RuntimeGoodsItem item = category.Items[itemIndex];
-                    Rect cardRect = new Rect(column * (cardWidth + 10f), row * rowStride, cardWidth, ItemCardHeight);
-                    DrawSelectedItemCard(cardRect, category, item);
-                }
-            }
-            Widgets.EndScrollView();
-        }
-
-        /// <summary>
-        /// 绘制当前类型商品网格中的单个商品卡片。
-        /// </summary>
-        private void DrawSelectedItemCard(Rect rect, RuntimeGoodsCategory category, RuntimeGoodsItem item)
-        {
-            bool playerDefinedItem = category.IsPlayerDefinedItem(item.thingDef);
-            Widgets.DrawBoxSolid(rect, new Color(1f, 1f, 1f, 0.03f));
-            SimUiStyle.DrawBorder(rect, new Color(1f, 1f, 1f, 0.05f));
-
-            float textWidth = Mathf.Max(56f, rect.width - 156f);
-            Rect iconRect = new Rect(rect.x + 10f, rect.y + 20f, 44f, 44f);
-            Widgets.DrawBoxSolid(iconRect, new Color(0f, 0f, 0f, 0.16f));
-            Widgets.ThingIcon(iconRect.ContractedBy(4f), item.thingDef);
-
-            Text.Font = GameFont.Small;
-            GUI.color = Color.white;
-            Widgets.Label(new Rect(iconRect.xMax + 10f, rect.y + 10f, textWidth, Text.LineHeightOf(GameFont.Small) + 2f), item.label.Truncate(textWidth));
-
-            Text.Font = GameFont.Tiny;
-            GUI.color = MutedText;
-            string modName = item.thingDef?.modContentPack?.Name;
-            if (!string.IsNullOrEmpty(modName))
-            {
-                Widgets.Label(new Rect(iconRect.xMax + 10f, rect.y + 36f, textWidth, Text.LineHeightOf(GameFont.Tiny) + 2f), modName.Truncate(textWidth));
-                Widgets.Label(new Rect(iconRect.xMax + 10f, rect.y + 56f, textWidth, Text.LineHeightOf(GameFont.Tiny) + 2f), SimTranslation.T("RSMF.CustomGoods.MarketValue", item.baseMarketValue.ToString("F1").Named("value")));
-            }
-            else
-            {
-                Widgets.Label(new Rect(iconRect.xMax + 10f, rect.y + 38f, textWidth, Text.LineHeightOf(GameFont.Tiny) + 2f), SimTranslation.T("RSMF.CustomGoods.MarketValue", item.baseMarketValue.ToString("F1").Named("value")));
-            }
-
-            if (playerDefinedItem)
-            {
-                DrawBadge(new Rect(rect.xMax - 80f, rect.y + 10f, 68f, 18f), SimTranslation.T("RSMF.Common.BadgeCustom"), CustomBadge);
-                if (SimUiStyle.DrawDangerButton(new Rect(rect.xMax - 80f, rect.y + 64f, 68f, 24f), SimTranslation.T("RSMF.CustomGoods.Remove"), true, GameFont.Tiny))
-                    RemoveItemFromSelectedCategory(item.thingDef);
-            }
-            else
-            {
-                DrawBadge(new Rect(rect.xMax - 80f, rect.y + 10f, 68f, 18f), SimTranslation.T("RSMF.Common.BadgeLocked"), LockedBadge);
-            }
-
-            TooltipHandler.TipRegion(rect, string.IsNullOrEmpty(modName) ? item.label : item.label + "\n" + modName);
-            GUI.color = Color.white;
-        }
-
-        /// <summary>
         /// 绘制可搜索、可按物品分类筛选的候选商品浏览器。
         /// </summary>
         private void DrawBrowser(Rect rect, RuntimeGoodsCategory category)
@@ -417,20 +337,15 @@ namespace SimManagementLib.SimDialog
             if (SimUiStyle.DrawSecondaryButton(categoryButtonRect, GetSelectedThingCategoryLabel(), true, GameFont.Tiny))
                 OpenThingCategoryFilterMenu();
 
-            string newSearch = Widgets.TextField(new Rect(rect.xMax - 260f, rect.y + 8f, 244f, 28f), browserSearch);
+            float searchWidth = Mathf.Min(380f, Mathf.Max(120f, rect.width - 360f));
+            string newSearch = ShopUiVisualUtility.DrawSearchField(new Rect(rect.xMax - searchWidth - 12f, rect.y + 6f,
+                searchWidth, ShopUiVisualUtility.ControlHeight()), browserSearch, SimTranslation.T("RSMF.CustomGoods.SearchPlaceholder"));
             if (newSearch != browserSearch)
             {
                 browserSearch = newSearch;
                 browserPageIndex = 0;
                 browserScroll = Vector2.zero;
                 MarkBrowserFilterDirty();
-            }
-
-            if (string.IsNullOrEmpty(browserSearch))
-            {
-                Text.Font = GameFont.Tiny;
-                GUI.color = MutedText;
-                Widgets.Label(new Rect(rect.xMax - 252f, rect.y + 14f, 220f, Text.LineHeightOf(GameFont.Tiny) + 2f), SimTranslation.T("RSMF.CustomGoods.SearchPlaceholder"));
             }
 
             List<ThingDef> filtered = GetFilteredBrowserItems();
@@ -440,20 +355,20 @@ namespace SimManagementLib.SimDialog
             int pageStartIndex = browserPageIndex * BrowserPageSize;
             int pageItemCount = Mathf.Min(BrowserPageSize, Mathf.Max(0, filtered.Count - pageStartIndex));
 
-            Rect pagerRect = new Rect(rect.x + 12f, rect.y + 44f, rect.width - 24f, 30f);
+            Rect pagerRect = new Rect(rect.x + 12f, rect.y + Mathf.Max(44f, ShopUiVisualUtility.ControlHeight() + 12f), rect.width - 24f, 30f);
             DrawBrowserPager(pagerRect, category, filtered, pageStartIndex, pageItemCount, pageCount);
 
-            Rect listRect = new Rect(rect.x + 12f, pagerRect.yMax + 4f, rect.width - 24f, Mathf.Max(0f, rect.height - 90f));
+            Rect listRect = new Rect(rect.x + 12f, pagerRect.yMax + 4f, rect.width - 24f, Mathf.Max(0f, rect.yMax - pagerRect.yMax - 12f));
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, listRect.width - ScrollbarWidth), Mathf.Max(listRect.height, pageItemCount * BrowserRowHeight));
 
             Widgets.BeginScrollView(listRect, ref browserScroll, viewRect);
-            float y = 0f;
-            for (int i = 0; i < pageItemCount; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(browserScroll.y / BrowserRowHeight));
+            int end = Mathf.Min(pageItemCount, Mathf.CeilToInt((browserScroll.y + listRect.height) / BrowserRowHeight));
+            for (int i = first; i < end; i++)
             {
                 ThingDef thingDef = filtered[pageStartIndex + i];
-                Rect rowRect = new Rect(0f, y, viewRect.width, BrowserRowHeight);
+                Rect rowRect = new Rect(0f, i * BrowserRowHeight, viewRect.width, BrowserRowHeight);
                 DrawBrowserRow(rowRect, category, thingDef);
-                y += BrowserRowHeight;
             }
             Widgets.EndScrollView();
         }
@@ -538,7 +453,9 @@ namespace SimManagementLib.SimDialog
             string subtitle = string.IsNullOrEmpty(modName)
                 ? SimTranslation.T("RSMF.CustomGoods.MarketValue", thingDef.BaseMarketValue.ToString("F1").Named("value"))
                 : SimTranslation.T("RSMF.CustomGoods.DefMarketValue", modName.Named("defName"), thingDef.BaseMarketValue.ToString("F1").Named("value"));
-            Widgets.Label(new Rect(iconRect.xMax + 10f, rect.y + 28f, textWidth, Text.LineHeightOf(GameFont.Tiny) + 2f), subtitle.Truncate(textWidth));
+            float subtitleY = rect.y + 6f + ShopUiVisualUtility.LineHeight(GameFont.Small);
+            ShopUiVisualUtility.DrawCellLabel(new Rect(iconRect.xMax + 10f, subtitleY, textWidth,
+                ShopUiVisualUtility.LineHeight(GameFont.Tiny)), subtitle, MutedText, GameFont.Tiny);
 
             if (exists)
             {
@@ -562,9 +479,7 @@ namespace SimManagementLib.SimDialog
             if (selectedThingCategory != null && !selectedThingCategory.ContainedInThisOrDescendant(thing))
                 return false;
 
-            return string.IsNullOrEmpty(browserSearch)
-                || (thing.label != null && thing.label.IndexOf(browserSearch, StringComparison.OrdinalIgnoreCase) >= 0)
-                || thing.defName.IndexOf(browserSearch, StringComparison.OrdinalIgnoreCase) >= 0;
+            return CustomGoodsDatabase.MatchesSearch(thing, browserFilterCacheSearch);
         }
 
         /// <summary>
@@ -574,14 +489,14 @@ namespace SimManagementLib.SimDialog
         {
             if (!browserFilterDirty
                 && browserFilteredCache != null
-                && browserFilterCacheSearch == browserSearch
                 && browserFilterCacheCategory == selectedThingCategory)
             {
                 return browserFilteredCache;
             }
 
-            browserFilteredCache = allCandidateThings.Where(IsThingVisibleInBrowser).ToList();
-            browserFilterCacheSearch = browserSearch;
+            browserFilterCacheSearch = browserSearch.Trim();
+            browserFilteredCache = selectedThingCategory == null && browserFilterCacheSearch.Length == 0
+                ? allCandidateThings : allCandidateThings.Where(IsThingVisibleInBrowser).ToList();
             browserFilterCacheCategory = selectedThingCategory;
             browserFilterDirty = false;
             return browserFilteredCache;
@@ -605,45 +520,32 @@ namespace SimManagementLib.SimDialog
                 : SimTranslation.T("RSMF.CustomGoods.ThingCategory", selectedThingCategory.LabelCap.RawText.Named("label")).Truncate(180f);
         }
 
-        /// <summary>
-        /// 打开候选商品物品分类筛选菜单。
-        /// </summary>
+        //打开可搜索的物品分类筛选窗口。
         private void OpenThingCategoryFilterMenu()
         {
-            List<FloatMenuOption> options = new List<FloatMenuOption>
+            Find.WindowStack.Add(new Dialog_GoodsThingCategoryFilter(candidateThingCategories, selectedThingCategory, category =>
             {
-                new FloatMenuOption(SimTranslation.T("RSMF.CustomGoods.AllThingCategories"), delegate
-                {
-                    selectedThingCategory = null;
-                    browserPageIndex = 0;
-                    browserScroll = Vector2.zero;
-                    MarkBrowserFilterDirty();
-                })
-            };
-
-            for (int i = 0; i < candidateThingCategories.Count; i++)
-            {
-                ThingCategoryDef category = candidateThingCategories[i];
-                string label = category.LabelCap.RawText + " / " + category.defName;
-                options.Add(new FloatMenuOption(label, delegate
-                {
-                    selectedThingCategory = category;
-                    browserPageIndex = 0;
-                    browserScroll = Vector2.zero;
-                    MarkBrowserFilterDirty();
-                }));
-            }
-
-            Find.WindowStack.Add(new FloatMenu(options));
+                selectedThingCategory = category;
+                browserPageIndex = 0;
+                browserScroll = Vector2.zero;
+                MarkBrowserFilterDirty();
+            }));
         }
 
-        /// <summary>
-        /// 重建可用于候选商品筛选的物品分类列表。
-        /// </summary>
+        //从候选商品向上收集父分类，已经走过的分支不再重复遍历。
         private void RebuildCandidateThingCategories()
         {
-            candidateThingCategories = DefDatabase<ThingCategoryDef>.AllDefsListForReading
-                .Where(category => category != null && allCandidateThings.Any(category.ContainedInThisOrDescendant))
+            HashSet<ThingCategoryDef> used = new();
+            foreach (ThingDef def in allCandidateThings)
+            {
+                if (def.thingCategories == null) continue;
+                foreach (ThingCategoryDef category in def.thingCategories)
+                {
+                    ThingCategoryDef current = category;
+                    while (current != null && used.Add(current)) current = current.parent;
+                }
+            }
+            candidateThingCategories = used
                 .OrderBy(category => category.LabelCap.RawText)
                 .ThenBy(category => category.defName)
                 .ToList();
@@ -668,69 +570,22 @@ namespace SimManagementLib.SimDialog
             dirty = false;
         }
 
-        /// <summary>
-        /// 将 Def 商品类型和玩家记录合并为可编辑预览模型。
-        /// </summary>
+        //按游戏目录的规则建立可编辑预览。
         private void RebuildPreviewFromDraft()
         {
-            Dictionary<string, RuntimeGoodsCategory> categoriesById = new Dictionary<string, RuntimeGoodsCategory>(StringComparer.OrdinalIgnoreCase);
-            Dictionary<string, RuntimeGoodsItem> itemsById = new Dictionary<string, RuntimeGoodsItem>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (GoodsDef goodsDef in DefDatabase<GoodsDef>.AllDefsListForReading.Where(def => def != null))
-            {
-                RuntimeGoodsCategory category = GetOrCreatePreviewCategory(categoriesById, goodsDef.defName, goodsDef.label, goodsDef);
-                category.Clear();
-                if (goodsDef.GoodsList.NullOrEmpty())
-                    continue;
-
-                for (int i = 0; i < goodsDef.GoodsList.Count; i++)
-                {
-                    ThingDef thingDef = goodsDef.GoodsList[i];
-                    if (thingDef == null)
-                        continue;
-
-                    category.TryAdd(GetOrCreatePreviewItem(itemsById, thingDef), false);
-                }
-            }
-
-            if (draftData?.categories != null)
-            {
-                for (int i = 0; i < draftData.categories.Count; i++)
-                {
-                    CustomGoodsCategoryRecord record = draftData.categories[i];
-                    if (record == null || string.IsNullOrEmpty(record.categoryId))
-                        continue;
-
-                    GoodsDef sourceDef = DefDatabase<GoodsDef>.GetNamedSilentFail(record.categoryId);
-                    RuntimeGoodsCategory category = GetOrCreatePreviewCategory(categoriesById, record.categoryId, sourceDef != null ? sourceDef.label : record.label, sourceDef);
-                    category.hasPlayerDefinedConfig = true;
-                    if (sourceDef == null && !string.IsNullOrEmpty(record.label))
-                        category.label = record.label;
-
-                    for (int itemIndex = 0; itemIndex < (record.itemDefNames?.Count ?? 0); itemIndex++)
-                    {
-                        ThingDef thingDef = DefDatabase<ThingDef>.GetNamedSilentFail(record.itemDefNames[itemIndex]);
-                        if (!CustomGoodsDatabase.IsValidCandidateThing(thingDef))
-                            continue;
-
-                        category.TryAdd(GetOrCreatePreviewItem(itemsById, thingDef), true);
-                    }
-                }
-            }
-
+            categoriesById.Clear();
+            itemsById.Clear();
+            GoodsCatalog.BuildCatalog(categoriesById, itemsById, draftData);
             previewCategories = categoriesById.Values
                 .OrderBy(category => category.IsBuiltInCategory ? 0 : 1)
                 .ThenBy(category => category.label)
                 .ToList();
+            registrySearchDirty = true;
+            currentItemsScroll = Vector2.zero;
         }
 
-        /// <summary>
-        /// 从预览列表中返回当前选中的商品类型。
-        /// </summary>
-        private RuntimeGoodsCategory GetSelectedCategory()
-        {
-            return previewCategories.FirstOrDefault(category => category.categoryId == selectedCategoryId);
-        }
+        //按当前分类编号读取预览。
+        private RuntimeGoodsCategory GetSelectedCategory() => categoriesById.GetValueOrDefault(selectedCategoryId);
 
         /// <summary>
         /// 在预览数据变化后保持选择指向仍然存在的商品类型。
@@ -778,6 +633,7 @@ namespace SimManagementLib.SimDialog
             RebuildPreviewFromDraft();
             selectedCategoryId = categoryId;
             selectedCategoryLabelBuffer = label;
+            registrySearch = "";
             browserPageIndex = 0;
             browserScroll = Vector2.zero;
         }
@@ -838,87 +694,45 @@ namespace SimManagementLib.SimDialog
             browserScroll = Vector2.zero;
         }
 
-        /// <summary>
-        /// 将 ThingDef 作为玩家自定义关联追加到当前商品类型。
-        /// </summary>
+        //追加单个商品时仅更新当前分类。
         private void AddItemToSelectedCategory(ThingDef thingDef)
         {
-            RuntimeGoodsCategory selected = GetSelectedCategory();
-            if (selected == null || thingDef == null)
-                return;
-
-            if (selected.Contains(thingDef))
+            RuntimeGoodsCategory category = GetSelectedCategory();
+            if (category == null || thingDef == null) return;
+            if (!category.TryAdd(GoodsCatalog.GetOrCreateItem(itemsById, thingDef), true))
             {
                 Messages.Message(SimTranslation.T("RSMF.CustomGoods.ItemAlreadyExists"), MessageTypeDefOf.RejectInput, false);
                 return;
             }
-
-            bool builtInCategory = selected.IsBuiltInCategory;
-            CustomGoodsCategoryRecord record = GetOrCreateDraftRecord(selected.categoryId, builtInCategory, selected.label);
-            if (record.itemDefNames == null)
-                record.itemDefNames = new List<string>();
-
-            if (!record.itemDefNames.Contains(thingDef.defName))
-                record.itemDefNames.Add(thingDef.defName);
-
-            dirty = true;
-            RebuildPreviewFromDraft();
+            CustomGoodsCategoryRecord record = GetOrCreateDraftRecord(category.categoryId, category.IsBuiltInCategory, category.label);
+            record.itemDefNames.Add(thingDef.defName);
+            category.hasPlayerDefinedConfig = true;
+            dirty = registrySearchDirty = true;
         }
 
-        /// <summary>
-        /// 将当前分页中尚未存在的候选商品批量追加到当前商品类型，并保留候选列表滚动位置。
-        /// </summary>
+        //按页追加未收录的商品，保留浏览位置。
         private void AddCurrentPageItemsToSelectedCategory(RuntimeGoodsCategory category, List<ThingDef> filteredItems, int pageStartIndex, int pageItemCount)
         {
-            RuntimeGoodsCategory selected = GetSelectedCategory();
-            if (selected == null || category == null || selected.categoryId != category.categoryId || filteredItems == null || pageItemCount <= 0)
-                return;
-
-            bool builtInCategory = selected.IsBuiltInCategory;
-            CustomGoodsCategoryRecord record = GetOrCreateDraftRecord(selected.categoryId, builtInCategory, selected.label);
-            if (record.itemDefNames == null)
-                record.itemDefNames = new List<string>();
-
-            HashSet<string> existingDefNames = new HashSet<string>(record.itemDefNames.Where(defName => !string.IsNullOrEmpty(defName)), StringComparer.OrdinalIgnoreCase);
-            int pageEndIndex = Mathf.Min(filteredItems.Count, pageStartIndex + pageItemCount);
-            bool changed = false;
-
-            for (int i = pageStartIndex; i < pageEndIndex; i++)
-            {
-                ThingDef thingDef = filteredItems[i];
-                if (thingDef == null || selected.Contains(thingDef) || !existingDefNames.Add(thingDef.defName))
-                    continue;
-
-                record.itemDefNames.Add(thingDef.defName);
-                changed = true;
-            }
-
-            if (!changed)
-                return;
-
-            dirty = true;
-            RebuildPreviewFromDraft();
+            int end = Mathf.Min(filteredItems.Count, pageStartIndex + pageItemCount);
+            for (int i = pageStartIndex; i < end; i++)
+                if (!category.Contains(filteredItems[i])) AddItemToSelectedCategory(filteredItems[i]);
         }
 
-        /// <summary>
-        /// 从当前商品类型移除一个玩家自定义 ThingDef 关联。
-        /// </summary>
-        private void RemoveItemFromSelectedCategory(ThingDef thingDef)
+        //跨分类搜索时只移除结果卡片对应的玩家关联。
+        private void RemoveItemFromCategory(RuntimeGoodsCategory category, ThingDef thingDef)
         {
-            RuntimeGoodsCategory selected = GetSelectedCategory();
-            if (selected == null || thingDef == null || !selected.IsPlayerDefinedItem(thingDef))
-                return;
-
-            CustomGoodsCategoryRecord record = draftData.categories.FirstOrDefault(entry => string.Equals(entry.categoryId, selected.categoryId, StringComparison.OrdinalIgnoreCase));
-            if (record == null)
-                return;
-
-            record.itemDefNames.RemoveAll(defName => string.Equals(defName, thingDef.defName, StringComparison.OrdinalIgnoreCase));
+            if (!category.IsPlayerDefinedItem(thingDef)) return;
+            CustomGoodsCategoryRecord record = draftData.categories.First(entry =>
+                string.Equals(entry.categoryId, category.categoryId, StringComparison.OrdinalIgnoreCase));
+            record.itemDefNames.Remove(thingDef.defName);
+            record.adaptiveItemDefNames.Remove(thingDef.defName);
+            category.RemovePlayerItem(thingDef);
             if (record.builtInCategory && record.itemDefNames.Count == 0)
+            {
                 draftData.categories.Remove(record);
-
-            dirty = true;
-            RebuildPreviewFromDraft();
+                category.hasPlayerDefinedConfig = false;
+            }
+            dirty = registrySearchDirty = true;
         }
 
         /// <summary>
@@ -963,9 +777,7 @@ namespace SimManagementLib.SimDialog
             SaveDraft();
         }
 
-        /// <summary>
-        /// 将导入数据增量合并到当前草稿，按商品类型 ID 合并并对商品 DefName 去重。
-        /// </summary>
+        //合并时保留本地关联的来源，只有新加入的自动商品继承建议值。
         private static CustomGoodsDatabaseData MergeImportedData(CustomGoodsDatabaseData currentData, CustomGoodsDatabaseData importedData)
         {
             CustomGoodsDatabaseData merged = currentData ?? new CustomGoodsDatabaseData();
@@ -974,14 +786,14 @@ namespace SimManagementLib.SimDialog
             if (importedData?.categories == null)
                 return merged;
 
+            var byId = merged.categories.ToDictionary(record => record.categoryId, StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < importedData.categories.Count; i++)
             {
                 CustomGoodsCategoryRecord source = importedData.categories[i];
                 if (source == null || string.IsNullOrEmpty(source.categoryId))
                     continue;
 
-                CustomGoodsCategoryRecord target = merged.categories.FirstOrDefault(record => string.Equals(record.categoryId, source.categoryId, StringComparison.OrdinalIgnoreCase));
-                if (target == null)
+                if (!byId.TryGetValue(source.categoryId, out CustomGoodsCategoryRecord target))
                 {
                     target = new CustomGoodsCategoryRecord
                     {
@@ -991,6 +803,7 @@ namespace SimManagementLib.SimDialog
                         itemDefNames = new List<string>()
                     };
                     merged.categories.Add(target);
+                    byId.Add(target.categoryId, target);
                 }
                 else
                 {
@@ -1003,11 +816,13 @@ namespace SimManagementLib.SimDialog
                     target.itemDefNames = new List<string>();
 
                 List<string> sourceItems = source.itemDefNames ?? new List<string>();
+                HashSet<string> existing = new(target.itemDefNames);
                 for (int itemIndex = 0; itemIndex < sourceItems.Count; itemIndex++)
                 {
                     string defName = sourceItems[itemIndex];
-                    if (!string.IsNullOrEmpty(defName) && !target.itemDefNames.Any(existing => string.Equals(existing, defName, StringComparison.OrdinalIgnoreCase)))
-                        target.itemDefNames.Add(defName);
+                    if (string.IsNullOrEmpty(defName) || !existing.Add(defName)) continue;
+                    target.itemDefNames.Add(defName);
+                    if (source.adaptiveItemDefNames.Contains(defName)) target.adaptiveItemDefNames.Add(defName);
                 }
             }
 
@@ -1032,56 +847,6 @@ namespace SimManagementLib.SimDialog
             };
             draftData.categories.Add(record);
             return record;
-        }
-
-        /// <summary>
-        /// 查找或创建预览商品类型，并在存在 Def 元数据时保留其来源信息。
-        /// </summary>
-        private static RuntimeGoodsCategory GetOrCreatePreviewCategory(
-            IDictionary<string, RuntimeGoodsCategory> categoriesById,
-            string categoryId,
-            string label,
-            GoodsDef sourceDef)
-        {
-            if (!categoriesById.TryGetValue(categoryId, out RuntimeGoodsCategory category))
-            {
-                category = new RuntimeGoodsCategory
-                {
-                    categoryId = categoryId,
-                    label = string.IsNullOrEmpty(label) ? categoryId : label,
-                    sourceDef = sourceDef
-                };
-                categoriesById[categoryId] = category;
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(label))
-                    category.label = label;
-                if (sourceDef != null)
-                    category.sourceDef = sourceDef;
-            }
-
-            return category;
-        }
-
-        /// <summary>
-        /// 为有效 ThingDef 查找或创建预览商品记录。
-        /// </summary>
-        private static RuntimeGoodsItem GetOrCreatePreviewItem(IDictionary<string, RuntimeGoodsItem> itemsById, ThingDef thingDef)
-        {
-            if (!itemsById.TryGetValue(thingDef.defName, out RuntimeGoodsItem item))
-            {
-                item = new RuntimeGoodsItem
-                {
-                    thingDefName = thingDef.defName,
-                    thingDef = thingDef,
-                    label = thingDef.LabelCap.RawText,
-                    baseMarketValue = thingDef.BaseMarketValue
-                };
-                itemsById[thingDef.defName] = item;
-            }
-
-            return item;
         }
 
         /// <summary>

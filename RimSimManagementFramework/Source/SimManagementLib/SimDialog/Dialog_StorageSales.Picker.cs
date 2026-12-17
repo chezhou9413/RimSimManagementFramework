@@ -30,6 +30,7 @@ namespace SimManagementLib.SimDialog
         private readonly List<Thing> tmpMapThings = new();
         private int colonyCandidateCount;
         private int otherCategoryCount;
+        private int unaddedCount;
         private Vector2 pickerCategoryScroll;
         private Vector2 pickerListScroll;
 
@@ -59,6 +60,12 @@ namespace SimManagementLib.SimDialog
                 tmpMapThings.Clear();
             }
 
+            //库存优先级只在库存刷新时变化，输入搜索词时保留已排好的顺序。
+            allCandidates.Sort((a, b) =>
+            {
+                int stockCmp = mapStock.GetValueOrDefault(b).CompareTo(mapStock.GetValueOrDefault(a));
+                return stockCmp != 0 ? stockCmp : string.Compare(a.label, b.label, StringComparison.CurrentCultureIgnoreCase);
+            });
             colonyCandidateCount = allCandidates.Count(d => mapStock.GetValueOrDefault(d) > 0);
             if (!pickerScopeInitialized)
             {
@@ -96,10 +103,12 @@ namespace SimManagementLib.SimDialog
         private void RebuildPickerRows()
         {
             pickerRows.Clear();
-            for (int i = 0; i < allCandidates.Count; i++)
+            unaddedCount = 0;
+            string key = pickerSearch.Trim();
+            int count = pickerColonyOnly ? colonyCandidateCount : allCandidates.Count;
+            for (int i = 0; i < count; i++)
             {
                 ThingDef def = allCandidates[i];
-                if (pickerColonyOnly && mapStock.GetValueOrDefault(def) <= 0) continue;
                 if (filterOtherCategory)
                 {
                     if (TopCategory(def) != null) continue;
@@ -108,14 +117,10 @@ namespace SimManagementLib.SimDialog
                 {
                     continue;
                 }
-                if (!pickerSearch.NullOrEmpty() && !MatchesSearch(def, pickerSearch)) continue;
+                if (!CustomGoodsDatabase.MatchesSearch(def, key)) continue;
                 pickerRows.Add(def);
+                if (!draft.ContainsKey(def)) unaddedCount++;
             }
-            pickerRows.Sort((a, b) =>
-            {
-                int stockCmp = mapStock.GetValueOrDefault(b).CompareTo(mapStock.GetValueOrDefault(a));
-                return stockCmp != 0 ? stockCmp : string.Compare(a.label, b.label, StringComparison.CurrentCultureIgnoreCase);
-            });
         }
 
         //绘制左侧范围与分类栏及右侧可连续添加的候选品种列表。
@@ -156,9 +161,8 @@ namespace SimManagementLib.SimDialog
             Widgets.BeginScrollView(outRect, ref pickerCategoryScroll, viewRect);
             try
             {
-                int rowIndex = 0;
                 int scopeTotal = pickerColonyOnly ? colonyCandidateCount : allCandidates.Count;
-                if (DrawCategoryEntry(new Rect(0f, rowIndex++ * itemH, viewW, itemH),
+                if (DrawCategoryEntry(new Rect(0f, 0f, viewW, itemH),
                     SimTranslation.T("RSMF.StorageSales.Picker.AllCategories"), scopeTotal, selectedCategory == null && !filterOtherCategory))
                 {
                     selectedCategory = null;
@@ -167,10 +171,12 @@ namespace SimManagementLib.SimDialog
                     RebuildPickerRows();
                 }
 
-                for (int i = 0; i < pickerCategories.Count; i++)
+                int first = Mathf.Max(0, Mathf.FloorToInt(pickerCategoryScroll.y / itemH) - 1);
+                int end = Mathf.Min(pickerCategories.Count, Mathf.CeilToInt((pickerCategoryScroll.y + outRect.height) / itemH));
+                for (int i = first; i < end; i++)
                 {
                     var entry = pickerCategories[i];
-                    if (DrawCategoryEntry(new Rect(0f, rowIndex++ * itemH, viewW, itemH),
+                    if (DrawCategoryEntry(new Rect(0f, (i + 1) * itemH, viewW, itemH),
                         entry.category.LabelCap, entry.count, !filterOtherCategory && selectedCategory == entry.category))
                     {
                         selectedCategory = entry.category;
@@ -180,7 +186,7 @@ namespace SimManagementLib.SimDialog
                     }
                 }
 
-                if (otherCategoryCount > 0 && DrawCategoryEntry(new Rect(0f, rowIndex * itemH, viewW, itemH),
+                if (otherCategoryCount > 0 && DrawCategoryEntry(new Rect(0f, (pickerCategories.Count + 1) * itemH, viewW, itemH),
                     SimTranslation.T("RSMF.StorageSales.Picker.OtherCategory"), otherCategoryCount, filterOtherCategory))
                 {
                     selectedCategory = null;
@@ -228,7 +234,6 @@ namespace SimManagementLib.SimDialog
         private void DrawPickerListPanel(Rect rect)
         {
             float controlH = ShopUiVisualUtility.ControlHeight();
-            int unaddedCount = pickerRows.Count(d => !draft.ContainsKey(d));
             string addAllLabel = SimTranslation.T("RSMF.StorageSales.Picker.AddFiltered", unaddedCount.Named("count"));
             float addAllW = Mathf.Max(118f, Text.CalcSize(addAllLabel).x + 22f);
 
@@ -338,6 +343,7 @@ namespace SimManagementLib.SimDialog
                 {
                     removedRules.Remove(def);
                     EnsureDraft(def);
+                    unaddedCount--;
                     dirty = true;
                 }
             }
@@ -352,6 +358,7 @@ namespace SimManagementLib.SimDialog
                 {
                     draft.Remove(def);
                     removedRules.Add(def);
+                    unaddedCount++;
                     dirty = true;
                 }
                 TooltipHandler.TipRegion(btnRect, SimTranslation.T("RSMF.StorageSales.Picker.AddedTip"));
@@ -370,6 +377,7 @@ namespace SimManagementLib.SimDialog
                 EnsureDraft(def);
                 added++;
             }
+            unaddedCount -= added;
             if (added > 0) dirty = true;
         }
 

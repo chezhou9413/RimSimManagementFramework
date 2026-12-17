@@ -64,7 +64,7 @@ namespace SimManagementLib.SimDialog
         private Vector2 listScroll;
         private string searchQuery = "";
         private Dictionary<int, List<ServiceSlotData>> draftServiceData = new Dictionary<int, List<ServiceSlotData>>();
-        private List<ThingDef> availableGoodsDefs = new List<ThingDef>();
+        private readonly List<ThingDef> comboGoods = new();
         private List<Thing> serviceProviders = new List<Thing>();
         private int selectedStorageThingId = -1;
         private ShopScheduleData draftSchedule;
@@ -101,18 +101,6 @@ namespace SimManagementLib.SimDialog
                 .OrderBy(storage => storage.StorageDisplayLabel)
                 .ThenBy(storage => storage.thingIDNumber)
                 .ToList();
-            HashSet<string> addedDefNames = new HashSet<string>();
-
-            foreach (Building_SimContainer storage in storages)
-            {
-                ThingComp_GoodsData comp = storage.GetComp<ThingComp_GoodsData>();
-                if (comp == null) continue;
-                RegisterStorageAvailableGoods(comp, addedDefNames);
-            }
-
-            availableGoodsDefs = availableGoodsDefs
-                .OrderBy(def => def.label)
-                .ToList();
             selectedStorageThingId = storages.FirstOrDefault()?.thingIDNumber ?? -1;
 
             RefreshServiceProviders();
@@ -120,50 +108,6 @@ namespace SimManagementLib.SimDialog
             uiContext.Window = this;
             uiContext.PageSelector = SwitchPage;
             EnsureUiPages();
-        }
-        //为商店总管收集指定货柜可管理的商品定义，负责给套餐页和货柜列表提供稳定的商品全集。
-        private void RegisterStorageAvailableGoods(ThingComp_GoodsData comp, HashSet<string> addedDefNames)
-        {
-            if (comp == null || addedDefNames == null) return;
-
-            foreach (string categoryId in GetManageableCategoryIds(comp))
-            {
-                IReadOnlyList<RuntimeGoodsItem> items = GoodsCatalog.GetItems(categoryId);
-                for (int i = 0; i < items.Count; i++)
-                {
-                    ThingDef def = items[i]?.thingDef;
-                    if (def != null && addedDefNames.Add(def.defName))
-                        availableGoodsDefs.Add(def);
-                }
-            }
-        }
-        //返回指定货柜当前可管理的分类列表，负责兼容已配置分类、受限分类和通用货柜三种情况。
-        private IEnumerable<string> GetManageableCategoryIds(ThingComp_GoodsData comp)
-        {
-            if (comp == null)
-                yield break;
-
-            HashSet<string> yielded = new HashSet<string>();
-            if (!string.IsNullOrEmpty(comp.ActiveGoodsDefName) && comp.AllowsGoodsCategory(comp.ActiveGoodsDefName) && yielded.Add(comp.ActiveGoodsDefName))
-                yield return comp.ActiveGoodsDefName;
-
-            List<string> allowedCategoryIds = comp.GetAllowedGoodsCategoryIds();
-            if (!allowedCategoryIds.NullOrEmpty())
-            {
-                for (int i = 0; i < allowedCategoryIds.Count; i++)
-                {
-                    string categoryId = allowedCategoryIds[i];
-                    if (!string.IsNullOrEmpty(categoryId) && yielded.Add(categoryId))
-                        yield return categoryId;
-                }
-                yield break;
-            }
-
-            foreach (RuntimeGoodsCategory category in GoodsCatalog.Categories ?? Enumerable.Empty<RuntimeGoodsCategory>())
-            {
-                if (category != null && !string.IsNullOrEmpty(category.categoryId) && yielded.Add(category.categoryId))
-                    yield return category.categoryId;
-            }
         }
         //校正当前选中的货柜编号，负责在货柜被拆除或列表变化后让货柜管理页仍然指向有效目标。
         private void EnsureSelectedStorageValid()

@@ -32,11 +32,12 @@
   <RSMF.QuickGoodsRegister.DesignatorDesc>Browse items by name or source mod, select them, and register them to a global goods category. Items do not need to exist on the map.</RSMF.QuickGoodsRegister.DesignatorDesc>
   <RSMF.QuickGoodsRegister.Title>Quick register goods</RSMF.QuickGoodsRegister.Title>
   <RSMF.QuickGoodsRegister.Summary>Selected {count} registerable goods. Choose the goods category they should belong to.</RSMF.QuickGoodsRegister.Summary>
-  <RSMF.QuickGoodsRegister.BrowserHint>Select one or more items from loaded mods, then choose a global goods category. Changes apply when registration is confirmed.</RSMF.QuickGoodsRegister.BrowserHint>
-  <RSMF.QuickGoodsRegister.SearchItems>Search item name, definition or source mod</RSMF.QuickGoodsRegister.SearchItems>
+  <RSMF.QuickGoodsRegister.BrowserHint>Auto-register and save selected goods, or the listed goods when nothing is selected. You can also choose a category manually.</RSMF.QuickGoodsRegister.BrowserHint>
+  <RSMF.QuickGoodsRegister.SearchItems>Search by item name, defName, mod name or package ID</RSMF.QuickGoodsRegister.SearchItems>
   <RSMF.QuickGoodsRegister.SourceMods>Source mods</RSMF.QuickGoodsRegister.SourceMods>
   <RSMF.QuickGoodsRegister.SearchMods>Search source mods</RSMF.QuickGoodsRegister.SearchMods>
   <RSMF.QuickGoodsRegister.AllSources>All sources</RSMF.QuickGoodsRegister.AllSources>
+  <RSMF.QuickGoodsRegister.MatchingSources>Matching sources</RSMF.QuickGoodsRegister.MatchingSources>
   <RSMF.QuickGoodsRegister.UnknownSource>Unknown source</RSMF.QuickGoodsRegister.UnknownSource>
   <RSMF.QuickGoodsRegister.BrowserCount>{count} available items · {selected} selected</RSMF.QuickGoodsRegister.BrowserCount>
   <RSMF.QuickGoodsRegister.NoMatch>No items match the current filters.</RSMF.QuickGoodsRegister.NoMatch>

@@ -461,8 +461,8 @@
   <RSMF.GoodsManager.PendingEvictWarning>⚠️ 注意：保存后 {count} 种物品将被移出仓库：{names}</RSMF.GoodsManager.PendingEvictWarning>
   <RSMF.GoodsManager.PendingEvictMore>其余 {count} 种</RSMF.GoodsManager.PendingEvictMore>
   <RSMF.GoodsManager.CapacityText>容量: {current}/{max}</RSMF.GoodsManager.CapacityText>
-  <RSMF.GoodsManager.SelectAllPage>全选当前页</RSMF.GoodsManager.SelectAllPage>
-  <RSMF.GoodsManager.ClearAllPage>清空当前页</RSMF.GoodsManager.ClearAllPage>
+  <RSMF.GoodsManager.SelectAllPage>全选结果</RSMF.GoodsManager.SelectAllPage>
+  <RSMF.GoodsManager.ClearAllPage>清空结果</RSMF.GoodsManager.ClearAllPage>
   <RSMF.GoodsManager.MaxAllRestockThresholds>全部最大阈值</RSMF.GoodsManager.MaxAllRestockThresholds>
   <RSMF.GoodsManager.MaxAllRestockThresholdsTip>将当前分类中所有已启用商品的补货阈值设置为各自的目标库存。</RSMF.GoodsManager.MaxAllRestockThresholdsTip>
   <RSMF.GoodsManager.Save>确认保存</RSMF.GoodsManager.Save>
@@ -758,6 +758,20 @@
   <RSMF.CustomGoods.ExportBase64>导出分享码</RSMF.CustomGoods.ExportBase64>
   <RSMF.CustomGoods.ImportBase64>导入分享码</RSMF.CustomGoods.ImportBase64>
   <RSMF.CustomGoods.CategoryListTitle>商品类型</RSMF.CustomGoods.CategoryListTitle>
+  <RSMF.Adaptive.All>一键自适应注册全部</RSMF.Adaptive.All>
+  <RSMF.Adaptive.Selected>自适应注册已选商品</RSMF.Adaptive.Selected>
+  <RSMF.Adaptive.Filtered>自适应注册筛选结果</RSMF.Adaptive.Filtered>
+  <RSMF.Adaptive.ToDraft>全部自动归类到草稿</RSMF.Adaptive.ToDraft>
+  <RSMF.Adaptive.Tip>只补录未注册的商品，优先保留所有模组的 XML 配置和手动分类。普通货柜首次上架时按市价、用途、堆叠和容量建议售价、目标量与补货阈值。</RSMF.Adaptive.Tip>
+  <RSMF.Adaptive.Saved>自动注册了 {added} 件商品，归入 {categories} 个分类。跳过已注册商品 {skipped} 件。</RSMF.Adaptive.Saved>
+  <RSMF.Adaptive.NoChange>没有需要补录的商品，跳过 {skipped} 件。</RSMF.Adaptive.NoChange>
+  <RSMF.Adaptive.Draft>已将 {added} 件商品归入草稿中的 {categories} 个分类，跳过 {skipped} 件。保存后生效。</RSMF.Adaptive.Draft>
+  <RSMF.Adaptive.Other>其他商品</RSMF.Adaptive.Other>
+  <RSMF.Adaptive.Search>跨分类搜索已注册商品，支持名称、定义名、模组名和包名。</RSMF.Adaptive.Search>
+  <RSMF.Adaptive.Matches>全部分类 · {count} 项</RSMF.Adaptive.Matches>
+  <RSMF.Adaptive.Badge>自动</RSMF.Adaptive.Badge>
+  <RSMF.Adaptive.Values>售价 {price} · 目标 {stock} · 补货 ≤{threshold}</RSMF.Adaptive.Values>
+  <RSMF.GoodsManager.CapacityReached>货柜容量已满，已保留原有目标并按剩余容量上架。</RSMF.GoodsManager.CapacityReached>
   <RSMF.CustomGoods.NewCustomCategory>新建自定义类型</RSMF.CustomGoods.NewCustomCategory>
   <RSMF.CustomGoods.Create>创建</RSMF.CustomGoods.Create>
   <RSMF.CustomGoods.ItemCount>{count} 项</RSMF.CustomGoods.ItemCount>
@@ -768,11 +782,11 @@
   <RSMF.CustomGoods.Rename>改名</RSMF.CustomGoods.Rename>
   <RSMF.CustomGoods.DeleteCategory>删除类型</RSMF.CustomGoods.DeleteCategory>
   <RSMF.CustomGoods.CurrentItems>当前类型中的商品</RSMF.CustomGoods.CurrentItems>
-  <RSMF.CustomGoods.LockedTip>“默认”表示内置商品，“自定义”表示玩家追加并可移除。</RSMF.CustomGoods.LockedTip>
+  <RSMF.CustomGoods.LockedTip>搜索可查所有分类。XML 商品已锁定，自动和自定义商品可移除。绿色数值为上架建议。</RSMF.CustomGoods.LockedTip>
   <RSMF.CustomGoods.MarketValue>市价 {value}</RSMF.CustomGoods.MarketValue>
   <RSMF.CustomGoods.Remove>移除</RSMF.CustomGoods.Remove>
   <RSMF.CustomGoods.AvailableItems>可追加商品</RSMF.CustomGoods.AvailableItems>
-  <RSMF.CustomGoods.SearchPlaceholder>按名称或关键字搜索</RSMF.CustomGoods.SearchPlaceholder>
+  <RSMF.CustomGoods.SearchPlaceholder>按名称、定义名、模组名或包名搜索</RSMF.CustomGoods.SearchPlaceholder>
   <RSMF.CustomGoods.TotalPaged>共 {count} 项，分页显示</RSMF.CustomGoods.TotalPaged>
   <RSMF.CustomGoods.PrevPage>上一页</RSMF.CustomGoods.PrevPage>
   <RSMF.CustomGoods.NextPage>下一页</RSMF.CustomGoods.NextPage>

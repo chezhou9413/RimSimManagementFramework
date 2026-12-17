@@ -2,11 +2,11 @@ using SimManagementLib.Pojo;
 using SimManagementLib.SimDef;
 using SimManagementLib.Tool;
 using System.Collections.Generic;
-using System.Linq;
 using Verse;
 
 namespace SimManagementLib.GameComp
 {
+    //维护当前游戏的商品分类和商品索引。
     public class GameComponent_GoodsCatalog : GameComponent
     {
         private Dictionary<string, RuntimeGoodsCategory> categoriesById = new Dictionary<string, RuntimeGoodsCategory>();
@@ -38,59 +38,12 @@ namespace SimManagementLib.GameComp
             RebuildFromDefs();
         }
 
+        //游戏和编辑器使用同一套 XML 优先规则重建商品索引。
         public void RebuildFromDefs()
         {
             categoriesById.Clear();
             itemsByDefName.Clear();
-
-            foreach (GoodsDef goodsDef in DefDatabase<GoodsDef>.AllDefsListForReading.Where(d => d != null))
-            {
-                RuntimeGoodsCategory category = GetOrCreateCategory(goodsDef.defName, goodsDef.label, goodsDef);
-                category.Clear();
-
-                if (goodsDef.GoodsList.NullOrEmpty()) continue;
-
-                for (int i = 0; i < goodsDef.GoodsList.Count; i++)
-                {
-                    ThingDef thingDef = goodsDef.GoodsList[i];
-                    if (thingDef == null) continue;
-                    category.TryAdd(GetOrCreateItem(thingDef), false);
-                }
-            }
-
-            CustomGoodsDatabaseData customData = CustomGoodsDatabase.Load();
-            if (customData?.categories != null)
-            {
-                for (int i = 0; i < customData.categories.Count; i++)
-                {
-                    CustomGoodsCategoryRecord record = customData.categories[i];
-                    if (record == null || string.IsNullOrEmpty(record.categoryId))
-                        continue;
-
-                    GoodsDef sourceDef = DefDatabase<GoodsDef>.GetNamedSilentFail(record.categoryId);
-                    RuntimeGoodsCategory category = GetOrCreateCategory(
-                        record.categoryId,
-                        sourceDef != null ? sourceDef.label : record.label,
-                        sourceDef);
-
-                    category.hasPlayerDefinedConfig = true;
-                    if (sourceDef == null && !string.IsNullOrEmpty(record.label))
-                        category.label = record.label;
-
-                    if (record.itemDefNames.NullOrEmpty())
-                        continue;
-
-                    for (int itemIndex = 0; itemIndex < record.itemDefNames.Count; itemIndex++)
-                    {
-                        ThingDef thingDef = DefDatabase<ThingDef>.GetNamedSilentFail(record.itemDefNames[itemIndex]);
-                        if (!CustomGoodsDatabase.IsValidCandidateThing(thingDef))
-                            continue;
-
-                        category.TryAdd(GetOrCreateItem(thingDef), true);
-                    }
-                }
-            }
-
+            GoodsCatalog.BuildCatalog(categoriesById, itemsByDefName, CustomGoodsDatabase.Load());
             initialized = true;
         }
 
@@ -152,45 +105,12 @@ namespace SimManagementLib.GameComp
             return category.TryAdd(GetOrCreateItem(thingDef), true);
         }
 
-        private RuntimeGoodsCategory GetOrCreateCategory(string categoryId, string label, GoodsDef sourceDef)
-        {
-            if (!categoriesById.TryGetValue(categoryId, out RuntimeGoodsCategory category))
-            {
-                category = new RuntimeGoodsCategory
-                {
-                    categoryId = categoryId,
-                    label = string.IsNullOrEmpty(label) ? categoryId : label,
-                    sourceDef = sourceDef
-                };
-                categoriesById[categoryId] = category;
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(label))
-                    category.label = label;
-                if (sourceDef != null)
-                    category.sourceDef = sourceDef;
-            }
+        //复用目录中的商品和分类对象。
+        private RuntimeGoodsCategory GetOrCreateCategory(string categoryId, string label, GoodsDef sourceDef) =>
+            GoodsCatalog.GetOrCreateCategory(categoriesById, categoryId, label, sourceDef);
 
-            return category;
-        }
-
-        private RuntimeGoodsItem GetOrCreateItem(ThingDef thingDef)
-        {
-            if (!itemsByDefName.TryGetValue(thingDef.defName, out RuntimeGoodsItem item))
-            {
-                item = new RuntimeGoodsItem
-                {
-                    thingDefName = thingDef.defName,
-                    thingDef = thingDef,
-                    label = thingDef.LabelCap.RawText,
-                    baseMarketValue = thingDef.BaseMarketValue
-                };
-                itemsByDefName[thingDef.defName] = item;
-            }
-
-            return item;
-        }
+        //按定义名复用商品。
+        private RuntimeGoodsItem GetOrCreateItem(ThingDef thingDef) => GoodsCatalog.GetOrCreateItem(itemsByDefName, thingDef);
 
         private static IReadOnlyList<RuntimeGoodsItem> EmptyItems { get; } = new List<RuntimeGoodsItem>();
     }

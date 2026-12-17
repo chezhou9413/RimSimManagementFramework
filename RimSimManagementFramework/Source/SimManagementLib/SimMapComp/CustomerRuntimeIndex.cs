@@ -8,7 +8,7 @@ using Verse.AI.Group;
 
 namespace SimManagementLib.SimMapComp
 {
-    //类职责：维护地图内顾客、所属 Lord、目标和阶段的 O(1) 索引，并排除正在离店的容量占用。
+    //按顾客的访问任务和阶段统计商店及售货机占用。
     internal sealed class CustomerRuntimeIndex
     {
         private readonly Map map;
@@ -280,6 +280,9 @@ namespace SimManagementLib.SimMapComp
         {
             Pawn pawn = record.Pawn;
             if (pawn == null || pawn.Destroyed || pawn.Dead || !pawn.Spawned || pawn.Map != map)
+                return false;
+            //被其他任务接管的角色即使仍在地图上，也不再占用原店的名额。
+            if (pawn.lord?.LordJob != ((LordJob)record.Visit ?? record.VendingVisit))
                 return false;
             if (record.Visit != null)
             {

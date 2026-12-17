@@ -11,10 +11,14 @@ using Verse;
 
 namespace SimManagementLib.Tool
 {
+    //管理全局商品注册表和当前加载的候选物品。
     public static class CustomGoodsDatabase
     {
         private const string FileName = "custom_goods_registry.json";
         private static CustomGoodsDatabaseData cache;
+        private static List<ThingDef> candidates;
+        private static LoadedLanguage candidateLanguage;
+        private static int definitionCount;
 
         public static CustomGoodsDatabaseData Load()
         {
@@ -24,20 +28,26 @@ namespace SimManagementLib.Tool
             return Clone(cache);
         }
 
+        //写入成功后再替换内存中的注册表。
         public static void Save(CustomGoodsDatabaseData data)
         {
-            cache = Sanitize(data);
+            CustomGoodsDatabaseData sanitized = Sanitize(data);
             EnsureDirectoryExists();
 
             using (FileStream stream = File.Create(FilePath))
             {
-                JsonSerializer.WriteObject(stream, cache);
+                JsonSerializer.WriteObject(stream, sanitized);
             }
+            cache = sanitized;
+            GoodsCatalog.InvalidatePreview();
         }
 
+        //清除注册表和列表缓存。
         public static void Reload()
         {
             cache = null;
+            candidates = null;
+            GoodsCatalog.InvalidatePreview();
         }
 
         public static string ExportBase64(CustomGoodsDatabaseData data)
@@ -112,13 +122,30 @@ namespace SimManagementLib.Tool
             return thingDef.tradeability != Tradeability.None || thingDef.BaseMarketValue > 0f;
         }
 
+        //不同窗口复用按当前语言排序的候选表，调用方可独立筛选副本。
         public static List<ThingDef> GetAllCandidateThings()
         {
-            return DefDatabase<ThingDef>.AllDefsListForReading
-                .Where(IsValidCandidateThing)
-                .OrderBy(def => def.label ?? def.defName)
-                .ThenBy(def => def.defName)
-                .ToList();
+            List<ThingDef> defs = DefDatabase<ThingDef>.AllDefsListForReading;
+            if (candidates == null || candidateLanguage != LanguageDatabase.activeLanguage || definitionCount != defs.Count)
+            {
+                candidates = defs.Where(IsValidCandidateThing)
+                    .OrderBy(def => def.label ?? def.defName)
+                    .ThenBy(def => def.defName)
+                    .ToList();
+                candidateLanguage = LanguageDatabase.activeLanguage;
+                definitionCount = defs.Count;
+            }
+            return new List<ThingDef>(candidates);
+        }
+
+        //按名称、定义名、来源模组和包名查找，搜索词由窗口统一去除首尾空白。
+        internal static bool MatchesSearch(Def def, string key)
+        {
+            return string.IsNullOrEmpty(key)
+                || def.label?.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0
+                || def.defName.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0
+                || def.modContentPack?.Name?.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0
+                || def.modContentPack?.PackageId?.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         public static string NormalizeId(string value)
@@ -160,6 +187,7 @@ namespace SimManagementLib.Tool
                 Directory.CreateDirectory(ConfigDirectory);
         }
 
+        //按分类合并有效商品，按首次出现顺序去重。
         private static CustomGoodsDatabaseData Sanitize(CustomGoodsDatabaseData data)
         {
             CustomGoodsDatabaseData sanitized = new CustomGoodsDatabaseData();
@@ -167,6 +195,8 @@ namespace SimManagementLib.Tool
                 return sanitized;
 
             Dictionary<string, CustomGoodsCategoryRecord> merged = new Dictionary<string, CustomGoodsCategoryRecord>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, HashSet<string>> seen = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> xmlNames = AdaptiveGoodsUtility.XmlItemNames();
             HashSet<string> builtInIds = new HashSet<string>(
                 DefDatabase<GoodsDef>.AllDefsListForReading.Where(def => def != null).Select(def => def.defName),
                 StringComparer.OrdinalIgnoreCase);
@@ -191,6 +221,7 @@ namespace SimManagementLib.Tool
                         itemDefNames = new List<string>()
                     };
                     merged[categoryId] = target;
+                    seen[categoryId] = new HashSet<string>();
                 }
                 else
                 {
@@ -199,12 +230,17 @@ namespace SimManagementLib.Tool
                         target.label = label;
                 }
 
+                HashSet<string> names = seen[categoryId];
                 IEnumerable<string> itemDefNames = source?.itemDefNames ?? Enumerable.Empty<string>();
                 foreach (string itemDefName in itemDefNames)
                 {
+                    bool adaptive = source.adaptiveItemDefNames?.Contains(itemDefName) == true;
+                    if (adaptive && xmlNames.Contains(itemDefName)) continue;
                     ThingDef thingDef = DefDatabase<ThingDef>.GetNamedSilentFail(itemDefName);
-                    if (IsValidCandidateThing(thingDef) && !target.itemDefNames.Contains(thingDef.defName))
-                        target.itemDefNames.Add(thingDef.defName);
+                    if (!IsValidCandidateThing(thingDef) || !names.Add(thingDef.defName)) continue;
+                    target.itemDefNames.Add(thingDef.defName);
+                    if (adaptive)
+                        target.adaptiveItemDefNames.Add(thingDef.defName);
                 }
             }
 
@@ -216,6 +252,7 @@ namespace SimManagementLib.Tool
             return sanitized;
         }
 
+        //已清洗的缓存只需复制集合，草稿编辑不会影响已保存的注册表。
         private static CustomGoodsDatabaseData Clone(CustomGoodsDatabaseData source)
         {
             CustomGoodsDatabaseData clone = new CustomGoodsDatabaseData
@@ -235,7 +272,8 @@ namespace SimManagementLib.Tool
                     categoryId = record?.categoryId ?? string.Empty,
                     label = record?.label ?? string.Empty,
                     builtInCategory = record?.builtInCategory ?? false,
-                    itemDefNames = record?.itemDefNames?.Where(name => !string.IsNullOrEmpty(name)).Distinct().ToList() ?? new List<string>()
+                    itemDefNames = new List<string>(record.itemDefNames),
+                    adaptiveItemDefNames = new HashSet<string>(record.adaptiveItemDefNames)
                 });
             }
 

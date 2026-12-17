@@ -5,9 +5,7 @@ using Verse;
 
 namespace SimManagementLib.Tool
 {
-    /// <summary>
-    /// 管理商店顾客专用的隐藏中立派系，负责运行时创建、关系维护和顾客身份转换。
-    /// </summary>
+    //维护商店顾客专用的隐藏中立派系和顾客身份。
     public static class CustomerNeutralFactionUtility
     {
         internal const string CustomerFactionDefName = "SimShop_NeutralCustomerFaction";
@@ -20,9 +18,15 @@ namespace SimManagementLib.Tool
             return faction?.def != null && faction.def.defName == CustomerFactionDefName;
         }
 
-        /// <summary>
-        /// 获取或创建商店顾客中立派系，并确保它与当前世界全部派系保持非敌对关系。
-        /// </summary>
+        //读档时只同步已存在的顾客派系，未营业的世界仍按需创建派系。
+        internal static void RestoreCustomerRelations()
+        {
+            Faction faction = Find.FactionManager.AllFactionsListForReading.FirstOrDefault(IsCustomerFaction);
+            if (faction != null)
+                EnsureNeutralRelations(faction);
+        }
+
+        //首次创建时先建立双向关系，再让地图和其他模组收到派系加入通知。
         public static Faction GetOrCreateCustomerFaction()
         {
             FactionDef factionDef = DefDatabase<FactionDef>.GetNamedSilentFail(CustomerFactionDefName);
@@ -40,7 +44,9 @@ namespace SimManagementLib.Tool
                 faction.Name = SimTranslation.T("RSMF.CustomerFaction.Name");
                 faction.hidden = true;
                 faction.temporary = true;
+                EnsureNeutralRelations(faction);
                 Find.FactionManager.Add(faction);
+                return faction;
             }
 
             EnsureNeutralRelations(faction);
@@ -116,38 +122,31 @@ namespace SimManagementLib.Tool
             return true;
         }
 
-        /// <summary>
-        /// 确保商店顾客派系和所有现有派系都有明确的中立关系，避免沿用敌对来源派系的关系。
-        /// </summary>
+        //把读档后出现的新派系也纳入顾客关系。
         private static void EnsureNeutralRelations(Faction customerFaction)
         {
-            if (customerFaction == null) return;
-
             List<Faction> factions = Find.FactionManager.AllFactionsListForReading;
             for (int i = 0; i < factions.Count; i++)
             {
                 Faction other = factions[i];
                 if (other == null || other == customerFaction) continue;
-
-                FactionRelation relation = customerFaction.RelationWith(other, allowNull: true);
-                if (relation == null)
-                {
-                    customerFaction.SetRelation(new FactionRelation(other, FactionRelationKind.Neutral) { baseGoodwill = 0 });
-                    continue;
-                }
-
-                relation.kind = FactionRelationKind.Neutral;
-                relation.baseGoodwill = 0;
-
-                FactionRelation reverse = other.RelationWith(customerFaction, allowNull: true);
-                if (reverse == null)
-                    other.SetRelation(new FactionRelation(customerFaction, FactionRelationKind.Neutral) { baseGoodwill = 0 });
-                else
-                {
-                    reverse.kind = FactionRelationKind.Neutral;
-                    reverse.baseGoodwill = 0;
-                }
+                EnsureNeutralRelation(customerFaction, other);
             }
+        }
+
+        //原版 SetRelation 会同时建立反向关系，已有关系则原地更新。
+        internal static void EnsureNeutralRelation(Faction faction, Faction other)
+        {
+            FactionRelation forward = faction.RelationWith(other, allowNull: true);
+            FactionRelation reverse = other.RelationWith(faction, allowNull: true);
+            if (forward == null || reverse == null)
+            {
+                faction.SetRelation(new FactionRelation(other, FactionRelationKind.Neutral) { baseGoodwill = 0 });
+                return;
+            }
+
+            forward.kind = reverse.kind = FactionRelationKind.Neutral;
+            forward.baseGoodwill = reverse.baseGoodwill = 0;
         }
     }
 }

@@ -27,8 +27,16 @@ namespace SimManagementLib.SimDialog
             if (comboChanged || comboStorageCacheSignature != storageSignature || comboItemsCacheSignature != itemsSignature)
                 RebuildComboItemCache(itemsSignature);
 
-            if (comboChanged || comboStorageCacheSignature != storageSignature || comboSearchCacheKey != searchKey)
-                RebuildComboSellableCache(storageSignature, searchKey);
+            bool storageChanged = comboStorageCacheSignature != storageSignature;
+            if (storageChanged) RebuildComboSellableCache(storageSignature);
+            if (storageChanged || comboSearchCacheKey != searchKey)
+            {
+                string key = searchKey.Trim();
+                comboSellableCache.Clear();
+                foreach (ThingDef def in comboGoods)
+                    if (CustomGoodsDatabase.MatchesSearch(def, key)) comboSellableCache.Add(def);
+                comboSearchCacheKey = searchKey;
+            }
 
             cachedCombo = curCombo;
         }
@@ -75,81 +83,43 @@ namespace SimManagementLib.SimDialog
             comboItemsCacheSignature = itemsSignature;
         }
 
-        //按当前货柜配置和搜索条件重建套餐可选商品及参考价。
-        private void RebuildComboSellableCache(int storageSignature, string searchKey)
+        //只收集实际在售商品。优先使用选中货柜的价格，其余取首个已定价货柜。
+        private void RebuildComboSellableCache(int storageSignature)
         {
-            comboSellableCache.Clear();
             comboReferencePriceCache.Clear();
-
-            var componentGoods = ShopDataUtility.GetRetailStorages(shopZone).OfType<ThingComp_StorageSales>()
-                .SelectMany(s => s.ActiveDefs).Distinct().ToList();
-            foreach (ThingDef def in availableGoodsDefs.Concat(componentGoods).Distinct().OrderBy(d => d.label))
+            Building_SimContainer selected = GetSelectedStorage();
+            foreach (Building_SimContainer storage in storages)
             {
-                if (def == null || !MatchSearch(def.label))
-                    continue;
-
-                if (TryGetComboSellableInfo(def, out float price))
-                {
-                    comboSellableCache.Add(def);
-                    comboReferencePriceCache[def] = price;
-                }
-            }
-
-            comboStorageCacheSignature = storageSignature;
-            comboSearchCacheKey = searchKey ?? "";
-        }
-
-        /// <summary>
-        /// 判断商品是否在任意货柜可售并返回参考价，负责合并可售检查和估价扫描。
-        /// </summary>
-        private bool TryGetComboSellableInfo(ThingDef thingDef, out float price)
-        {
-            price = 0f;
-            if (thingDef == null)
-                return false;
-
-            bool sellable = false;
-            float fallbackPrice = Mathf.Max(1f, thingDef.BaseMarketValue);
-            float firstConfiguredPrice = 0f;
-            Building_SimContainer selectedStorage = GetSelectedStorage();
-
-            for (int i = 0; i < storages.Count; i++)
-            {
-                Building_SimContainer storage = storages[i];
-                if (storage == null || storage.Destroyed)
-                    continue;
-
+                if (storage == null || storage.Destroyed) continue;
                 ThingComp_GoodsData comp = storage.GetComp<ThingComp_GoodsData>();
-                GoodsItemData data = comp?.FindItemData(thingDef);
-                if (data == null || data.count <= 0)
-                    continue;
-
-                sellable = true;
-                if (data.price > 0f)
+                if (comp == null || !comp.AllowsGoodsCategory(comp.ActiveGoodsDefName)) continue;
+                RuntimeGoodsCategory category = GoodsCatalog.GetCategory(comp.ActiveGoodsDefName);
+                if (category == null) continue;
+                foreach (var entry in comp.itemData)
                 {
-                    float configuredPrice = Mathf.Max(1f, data.price);
-                    if (storage == selectedStorage)
-                    {
-                        price = configuredPrice;
-                        return true;
-                    }
-
-                    if (firstConfiguredPrice <= 0f)
-                        firstConfiguredPrice = configuredPrice;
+                    GoodsItemData data = entry.Value;
+                    if (data?.enabled != true || data.count <= 0) continue;
+                    ThingDef def = category.FindDef(entry.Key);
+                    if (def == null || !comp.AllowsThingDef(def)) continue;
+                    if (!comboReferencePriceCache.TryGetValue(def, out float price) || price <= 0f
+                        || (storage == selected && data.price > 0f))
+                        comboReferencePriceCache[def] = data.price > 0f ? Mathf.Max(1f, data.price) : 0f;
                 }
             }
-
             foreach (var sales in ShopDataUtility.GetRetailStorages(shopZone).OfType<ThingComp_StorageSales>())
             {
-                if (!sales.OnSale(thingDef) || sales.Rule(thingDef) == null && sales.CountStored(thingDef) == 0) continue;
-                sellable = true;
-                if (firstConfiguredPrice <= 0f) firstConfiguredPrice = sales.Rule(thingDef)?.price ?? 0f;
+                foreach (ThingDef def in sales.ActiveDefs)
+                {
+                    if (!comboReferencePriceCache.TryGetValue(def, out float price) || price <= 0f)
+                        comboReferencePriceCache[def] = sales.Rule(def)?.price ?? 0f;
+                }
             }
-            if (!sellable)
-                return false;
-
-            price = firstConfiguredPrice > 0f ? firstConfiguredPrice : fallbackPrice;
-            return true;
+            comboGoods.Clear();
+            comboGoods.AddRange(comboReferencePriceCache.Keys);
+            comboGoods.Sort((a, b) => string.Compare(a.label, b.label, System.StringComparison.CurrentCulture));
+            foreach (ThingDef def in comboGoods)
+                if (comboReferencePriceCache[def] <= 0f) comboReferencePriceCache[def] = CustomerPriceUtility.GetReferenceMarketValue(def);
+            comboStorageCacheSignature = storageSignature;
         }
 
         /// <summary>

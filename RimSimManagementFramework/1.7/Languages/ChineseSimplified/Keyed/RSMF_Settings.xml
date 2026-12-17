@@ -32,11 +32,12 @@
   <RSMF.QuickGoodsRegister.DesignatorDesc>打开商品列表，按名称或来源 Mod 筛选并选择物品，再注册到全局商品分类。无需地图上已有实物。</RSMF.QuickGoodsRegister.DesignatorDesc>
   <RSMF.QuickGoodsRegister.Title>快捷注册商品</RSMF.QuickGoodsRegister.Title>
   <RSMF.QuickGoodsRegister.Summary>已选择 {count} 种可注册商品。请选择要归纳到的商品分类。</RSMF.QuickGoodsRegister.Summary>
-  <RSMF.QuickGoodsRegister.BrowserHint>可多选已加载模组中的商品，再选择全局商品分类。确认注册后生效。</RSMF.QuickGoodsRegister.BrowserHint>
-  <RSMF.QuickGoodsRegister.SearchItems>搜索商品名称、关键字或来源模组</RSMF.QuickGoodsRegister.SearchItems>
+  <RSMF.QuickGoodsRegister.BrowserHint>可直接自动归类并保存。优先注册已选商品，未选择时注册右侧列表中的商品。也可以手动选择分类。</RSMF.QuickGoodsRegister.BrowserHint>
+  <RSMF.QuickGoodsRegister.SearchItems>按名称、定义名、模组名或包名搜索</RSMF.QuickGoodsRegister.SearchItems>
   <RSMF.QuickGoodsRegister.SourceMods>来源 Mod</RSMF.QuickGoodsRegister.SourceMods>
   <RSMF.QuickGoodsRegister.SearchMods>搜索来源 Mod</RSMF.QuickGoodsRegister.SearchMods>
   <RSMF.QuickGoodsRegister.AllSources>全部来源</RSMF.QuickGoodsRegister.AllSources>
+  <RSMF.QuickGoodsRegister.MatchingSources>匹配的来源</RSMF.QuickGoodsRegister.MatchingSources>
   <RSMF.QuickGoodsRegister.UnknownSource>未知来源</RSMF.QuickGoodsRegister.UnknownSource>
   <RSMF.QuickGoodsRegister.BrowserCount>可选商品 {count} 项 · 已选 {selected} 项</RSMF.QuickGoodsRegister.BrowserCount>
   <RSMF.QuickGoodsRegister.NoMatch>没有符合筛选条件的商品。</RSMF.QuickGoodsRegister.NoMatch>

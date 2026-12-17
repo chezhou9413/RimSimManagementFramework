@@ -2,13 +2,14 @@ using SimManagementLib.GameComp;
 using SimManagementLib.SimAI;
 using SimManagementLib.SimZone;
 using SimManagementLib.SimThingComp;
+using SimManagementLib.Tool;
 using System.Collections.Generic;
 using System.Text;
 using Verse;
 
 namespace SimManagementLib.SimMapComp
 {
-    //类职责：提供顾客刷新协调器的地图级运行态入口，集中管理索引、快照和结账票据。
+    //管理本地图的顾客索引、商店快照和结账票据。
     public partial class CustomerArrivalManager
     {
         private int forcedExitCount;
@@ -19,7 +20,20 @@ namespace SimManagementLib.SimMapComp
         private int reachabilityBudgetUsed;
         private readonly Dictionary<int, Thing> customerTargetsById = new Dictionary<int, Thing>();
         private int lastTargetFallbackScanTick = -60;
-        //确保地图级运行模块存在，职责是在读档后按真实 Lord 和区划重建易失状态。
+
+        //读档不会调用区划的 PostRegister，等建筑和房间恢复后再让各店重查设施和岗位。
+        public override void FinalizeInit()
+        {
+            base.FinalizeInit();
+            foreach (Zone zone in map.zoneManager.AllZones)
+            {
+                if (zone is not Zone_Shop shop) continue;
+                shop.InvalidateShopRuntimeCache();
+                ShopStaffUtility.NotifyShopChanged(shop);
+            }
+        }
+
+        //首次使用时从实际顾客和商店区划建立索引。
         private void EnsureRuntime()
         {
             if (customerIndex == null)
@@ -48,25 +62,22 @@ namespace SimManagementLib.SimMapComp
             RuntimeIndex.CheckoutQueue.ReleasePawn(pawn.thingIDNumber);
         }
 
-        //标记指定商店快照失效，职责是把库存和配置变化合并到预算队列。
+        //建筑读档期间只通知已有索引，首次建表会登记地图上的全部商店。
         public void NotifyShopDirty(Zone_Shop shop)
         {
-            EnsureRuntime();
-            arrivalRuntime.MarkDirty(shop);
+            arrivalRuntime?.MarkDirty(shop);
         }
 
-        //标记全部商店吸引力失效，职责是响应商品或顾客目录整体变化。
+        //商品或客群变化后刷新已登记的商店。
         public void NotifyCustomerCatalogDirty()
         {
-            EnsureRuntime();
-            arrivalRuntime.MarkAllDirty();
+            arrivalRuntime?.MarkAllDirty();
         }
 
-        //注销商店快照，职责是按区划 ID 立即删除运行态。
+        //移除已注销商店的快照。
         public void NotifyShopUnregistered(int shopId)
         {
-            EnsureRuntime();
-            arrivalRuntime.Unregister(shopId);
+            arrivalRuntime?.Unregister(shopId);
         }
 
         //返回商店缓存入口格，职责是避免旅行状态反复扫描货柜和区划格。

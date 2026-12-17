@@ -13,11 +13,13 @@ namespace SimManagementLib.SimDialog
     {
         private readonly List<ThingDef> candidates;
         private readonly List<IGrouping<ModContentPack, ThingDef>> sources;
+        private readonly List<int> visibleSources = new();
         private readonly HashSet<ThingDef> selected = new HashSet<ThingDef>();
         private List<ThingDef> shown;
         private string search = "";
         private string sourceSearch = "";
         private int selectedSource = -1;
+        private int sourceItemCount;
         private Vector2 itemScroll;
         private Vector2 sourceScroll;
 
@@ -26,6 +28,7 @@ namespace SimManagementLib.SimDialog
         {
             candidates = CustomGoodsDatabase.GetAllCandidateThings();
             sources = candidates.GroupBy(def => def.modContentPack).OrderBy(group => SourceName(group.Key)).ToList();
+            RefreshSources();
             RefreshItems();
             forcePause = true;
             absorbInputAroundWindow = true;
@@ -73,6 +76,16 @@ namespace SimManagementLib.SimDialog
                 if (SimUiStyle.DrawSecondaryButton(new Rect(inRect.x, footerY, 100f, control), SimTranslation.T("RSMF.Common.Cancel"))) Close();
                 string nextLabel = SimTranslation.T("RSMF.QuickGoodsRegister.ChooseCategory");
                 float nextWidth = Mathf.Max(160f, Text.CalcSize(nextLabel).x + 24f);
+                string autoKey = selected.Count > 0 ? "RSMF.Adaptive.Selected"
+                    : selectedSource >= 0 || !string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(sourceSearch)
+                        ? "RSMF.Adaptive.Filtered" : "RSMF.Adaptive.All";
+                Rect autoRect = new Rect(inRect.x + 112f, footerY, Mathf.Min(290f, inRect.width - nextWidth - 124f), control);
+                TooltipHandler.TipRegion(autoRect, SimTranslation.T("RSMF.Adaptive.Tip"));
+                if (SimUiStyle.DrawPrimaryButton(autoRect, SimTranslation.T(autoKey), selected.Count > 0 || shown.Count > 0))
+                {
+                    IEnumerable<ThingDef> batch = selected.Count > 0 ? candidates.Where(selected.Contains) : shown;
+                    AdaptiveGoodsUtility.Register(CustomGoodsDatabase.Load(), batch, true);
+                }
                 if (SimUiStyle.DrawPrimaryButton(new Rect(inRect.xMax - nextWidth, footerY, nextWidth, control), nextLabel, selected.Count > 0))
                 {
                     List<ThingDef> items = candidates.Where(selected.Contains).ToList();
@@ -103,23 +116,24 @@ namespace SimManagementLib.SimDialog
             if (nextSearch != sourceSearch)
             {
                 sourceSearch = nextSearch;
-                sourceScroll = Vector2.zero;
+                RefreshSources();
+                selectedSource = -1;
+                RefreshItems();
             }
             y += control + 6f;
-            DrawSourceOption(new Rect(inner.x, y, inner.width, control), -1, SimTranslation.T("RSMF.QuickGoodsRegister.AllSources"), candidates.Count);
+            string sourceLabel = string.IsNullOrWhiteSpace(sourceSearch) ? "RSMF.QuickGoodsRegister.AllSources" : "RSMF.QuickGoodsRegister.MatchingSources";
+            DrawSourceOption(new Rect(inner.x, y, inner.width, control), -1, SimTranslation.T(sourceLabel), sourceItemCount);
             y += control + 6f;
-            string key = sourceSearch.Trim();
-            List<int> indices = Enumerable.Range(0, sources.Count).Where(i => Contains(SourceName(sources[i].Key), key)
-                || Contains(sources[i].Key?.PackageId, key)).ToList();
             Rect outRect = new Rect(inner.x, y, inner.width, inner.yMax - y);
             float stride = control + 4f;
-            Rect view = new Rect(0f, 0f, outRect.width - 16f, indices.Count * stride);
+            Rect view = new Rect(0f, 0f, outRect.width - 16f, visibleSources.Count * stride);
             Widgets.BeginScrollView(outRect, ref sourceScroll, view);
-            for (int i = 0; i < indices.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(sourceScroll.y / stride));
+            int end = Mathf.Min(visibleSources.Count, Mathf.CeilToInt((sourceScroll.y + outRect.height) / stride));
+            for (int i = first; i < end; i++)
             {
                 Rect row = new Rect(0f, i * stride, view.width, control);
-                if (row.yMax < sourceScroll.y || row.y > sourceScroll.y + outRect.height) continue;
-                int index = indices[i];
+                int index = visibleSources[i];
                 DrawSourceOption(row, index, SourceName(sources[index].Key), sources[index].Count());
             }
             Widgets.EndScrollView();
@@ -152,10 +166,11 @@ namespace SimManagementLib.SimDialog
             float stride = height + 5f;
             Rect view = new Rect(0f, 0f, rect.width - 16f, shown.Count * stride);
             Widgets.BeginScrollView(rect, ref itemScroll, view);
-            for (int i = 0; i < shown.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(itemScroll.y / stride));
+            int end = Mathf.Min(shown.Count, Mathf.CeilToInt((itemScroll.y + rect.height) / stride));
+            for (int i = first; i < end; i++)
             {
                 Rect row = new Rect(0f, i * stride, view.width, height);
-                if (row.yMax < itemScroll.y || row.y > itemScroll.y + rect.height) continue;
                 ThingDef def = shown[i];
                 bool isSelected = selected.Contains(def);
                 ShopUiVisualUtility.DrawTableRowBackground(row, i, isSelected);
@@ -173,12 +188,31 @@ namespace SimManagementLib.SimDialog
             Widgets.EndScrollView();
         }
 
-        //重建当前筛选结果并回到列表顶部。
+        //仅在来源搜索词变化时筛选模组。
+        private void RefreshSources()
+        {
+            string key = sourceSearch.Trim();
+            visibleSources.Clear();
+            sourceItemCount = 0;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                if (Contains(SourceName(sources[i].Key), key) || Contains(sources[i].Key?.PackageId, key))
+                {
+                    visibleSources.Add(i);
+                    sourceItemCount += sources[i].Count();
+                }
+            }
+            sourceScroll = Vector2.zero;
+        }
+
+        //选定模组后只查对应分组，显示全部时直接复用候选表。
         private void RefreshItems()
         {
             string key = search.Trim();
-            shown = candidates.Where(def => (selectedSource < 0 || def.modContentPack == sources[selectedSource].Key)
-                && (Contains(def.label, key) || Contains(def.defName, key) || Contains(SourceName(def.modContentPack), key))).ToList();
+            IEnumerable<ThingDef> scope = selectedSource >= 0 ? sources[selectedSource]
+                : visibleSources.Count == sources.Count ? candidates : visibleSources.SelectMany(i => sources[i]);
+            shown = key.Length == 0 && scope == candidates ? candidates
+                : scope.Where(def => CustomGoodsDatabase.MatchesSearch(def, key)).ToList();
             itemScroll = Vector2.zero;
         }
 

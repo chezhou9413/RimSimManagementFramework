@@ -88,8 +88,9 @@ namespace SimManagementLib.SimDialog
                 StockFilter.Paused => query.Where(d => !draft[d].enabled),
                 _ => query
             };
-            if (!manageSearch.NullOrEmpty())
-                query = query.Where(d => MatchesSearch(d, manageSearch));
+            string key = manageSearch.Trim();
+            if (key.Length > 0)
+                query = query.Where(d => CustomGoodsDatabase.MatchesSearch(d, key));
 
             manageRows = sortMode switch
             {
@@ -434,11 +435,6 @@ namespace SimManagementLib.SimDialog
 
         //返回排序模式的本地化名称。
         private static string SortLabel(SortMode mode) => SimTranslation.T("RSMF.StorageSales.Sort." + mode);
-
-        //按名称或 defName 做不区分大小写的搜索匹配。
-        private static bool MatchesSearch(ThingDef def, string query) =>
-            (def.label != null && def.label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-            || def.defName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
 
         //绘制居中单行文本并在空间不足时省略，不污染外部字体和对齐状态。
         private static void DrawCenteredLabel(Rect rect, string text, Color color, GameFont font)

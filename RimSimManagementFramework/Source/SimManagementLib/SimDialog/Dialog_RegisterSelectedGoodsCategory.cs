@@ -14,16 +14,16 @@ namespace SimManagementLib.SimDialog
         private const float FooterHeight = 42f;
         private const float RowHeight = 34f;
         private readonly List<ThingDef> thingDefs;
+        private readonly string preview;
         private readonly List<RuntimeGoodsCategory> categories;
         private Vector2 categoryScroll;
         private string selectedCategoryId;
 
-        /// <summary>
-        /// 使用待注册商品列表初始化窗口，并默认选择第一个可用分类。
-        /// </summary>
+        //选择队列不随绘制变化，只生成一次预览文本。
         public Dialog_RegisterSelectedGoodsCategory(List<ThingDef> thingDefs)
         {
             this.thingDefs = thingDefs?.Where(def => def != null).ToList() ?? new List<ThingDef>();
+            preview = QuickGoodsRegistrationUtility.BuildThingPreview(this.thingDefs);
             categories = QuickGoodsRegistrationUtility.GetAvailableCategories();
             selectedCategoryId = categories.FirstOrDefault()?.categoryId ?? string.Empty;
             forcePause = true;
@@ -60,7 +60,6 @@ namespace SimManagementLib.SimDialog
                 Widgets.Label(new Rect(inRect.x, y, inRect.width, summaryHeight), summary);
                 y += summaryHeight + 6f;
 
-                string preview = QuickGoodsRegistrationUtility.BuildThingPreview(thingDefs);
                 if (!string.IsNullOrEmpty(preview))
                 {
                     float previewHeight = Mathf.Min(72f, Mathf.Max(Text.LineHeightOf(GameFont.Small), Text.CalcHeight(preview, inRect.width)));
@@ -98,7 +97,9 @@ namespace SimManagementLib.SimDialog
             Rect outRect = rect.ContractedBy(6f);
             Rect viewRect = new Rect(0f, 0f, outRect.width - 16f, categories.Count * RowHeight);
             Widgets.BeginScrollView(outRect, ref categoryScroll, viewRect);
-            for (int i = 0; i < categories.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(categoryScroll.y / RowHeight));
+            int end = Mathf.Min(categories.Count, Mathf.CeilToInt((categoryScroll.y + outRect.height) / RowHeight));
+            for (int i = first; i < end; i++)
             {
                 RuntimeGoodsCategory category = categories[i];
                 Rect row = new Rect(0f, i * RowHeight, viewRect.width, RowHeight);
@@ -134,9 +135,7 @@ namespace SimManagementLib.SimDialog
             Text.Anchor = TextAnchor.UpperLeft;
         }
 
-        /// <summary>
-        /// 绘制底部确认和取消按钮，负责提交快捷注册操作。
-        /// </summary>
+        //框选的商品可以直接自动归类，也可以统一追加到指定分类。
         private void DrawFooter(Rect rect)
         {
             float buttonWidth = 140f;
@@ -146,6 +145,13 @@ namespace SimManagementLib.SimDialog
             if (SimUiStyle.DrawSecondaryButton(cancelRect, SimTranslation.T("RSMF.Common.Cancel")))
                 Close();
 
+            Rect autoRect = new Rect(cancelRect.xMax + 10f, confirmRect.y, confirmRect.x - cancelRect.xMax - 20f, confirmRect.height);
+            TooltipHandler.TipRegion(autoRect, SimTranslation.T("RSMF.Adaptive.Tip"));
+            if (SimUiStyle.DrawPrimaryButton(autoRect, SimTranslation.T("RSMF.Adaptive.Selected"), thingDefs.Count > 0))
+            {
+                AdaptiveGoodsUtility.Register(CustomGoodsDatabase.Load(), thingDefs, true);
+                Close();
+            }
             bool canConfirm = !thingDefs.NullOrEmpty() && !string.IsNullOrEmpty(selectedCategoryId);
             if (SimUiStyle.DrawPrimaryButton(confirmRect, SimTranslation.T("RSMF.QuickGoodsRegister.Confirm"), canConfirm))
                 ConfirmRegistration();

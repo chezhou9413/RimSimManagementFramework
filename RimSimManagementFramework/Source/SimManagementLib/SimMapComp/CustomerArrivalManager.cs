@@ -16,7 +16,7 @@ using Verse.AI.Group;
 
 namespace SimManagementLib.SimMapComp
 {
-    //类职责：协调地图顾客索引、商店吸引力缓存、分片刷新、结账票据和可靠离店。
+    //按地图调度顾客到访，维护商店快照和顾客索引。
     public partial class CustomerArrivalManager : MapComponent
     {
         private const int DefaultCheckInterval = 500;
@@ -338,7 +338,7 @@ namespace SimManagementLib.SimMapComp
                 SnapshotReady = true
             };
 
-            TryFindReachableShopEntryCell(shop, out context.EntryCell);
+            TryFindShopEntryCell(shop, out context.EntryCell);
             HashSet<ThingDef> stockedDefs = CollectStockedDefs(shop);
             HashSet<string> serviceCategoryIds = CollectServiceCategoryIds(shop);
             IReadOnlyList<Building_CashRegister> registers = ShopDataUtility.GetCashRegisterSnapshotInZone(shop);
@@ -522,8 +522,8 @@ namespace SimManagementLib.SimMapComp
             int estimated = registerCount * 8 + (storageCount + actionUnits) * 4;
             return Mathf.Max(6, estimated);
         }
-        //查找商店内可作为顾客入店目标的公共站立格，避免无货柜旅馆落到私密客房内导致寻路被拒。
-        internal bool TryFindReachableShopEntryCell(Zone_Shop shop, out IntVec3 targetCell)
+        //选择入店目标，实际通路在确定地图边缘和顾客身份时检查。
+        private bool TryFindShopEntryCell(Zone_Shop shop, out IntVec3 targetCell)
         {
             targetCell = IntVec3.Invalid;
             if (shop == null) return false;
@@ -577,72 +577,41 @@ namespace SimManagementLib.SimMapComp
             targetCell = fallbackCells.RandomElement();
             return true;
         }
-        //为指定商店生成一位顾客并绑定顾客 Lord，失败时返回具体原因。
-        private bool TrySpawnSingleCustomer(Zone_Shop shop, RuntimeCustomerKind kind, bool showArrivalMessage, bool respectFailureBackoff, out int spawnedCount, out string failReason, out Pawn spawnedPawn)
+        //用本轮核定接待名额时选出的入口生成顾客。
+        private bool TrySpawnSingleCustomer(CustomerArrivalShopContext context, RuntimeCustomerKind kind, bool showArrivalMessage,
+            bool respectFailureBackoff, bool isCompanion, out string failReason, out Pawn spawnedPawn)
         {
-            spawnedCount = 0;
-            failReason = string.Empty;
             spawnedPawn = null;
-            string attemptKey = BuildSpawnAttemptKey("shop", shop?.ID ?? -1, kind);
+            Zone_Shop shop = context.Shop;
+            IntVec3 shopTargetCell = context.EntryCell;
+            string attemptKey = BuildSpawnAttemptKey("shop", shop.ID, kind);
             if (!CanStartSpawnAttempt(attemptKey, respectFailureBackoff, out failReason))
                 return false;
 
-            Faction customerFaction = CustomerNeutralFactionUtility.GetOrCreateCustomerFaction();
-            if (customerFaction == null)
-                return FailSpawnAttempt(attemptKey, "缺少顾客中立派系", respectFailureBackoff, out failReason);
-
-            PawnKindDef selectedKind = SelectPawnKindForCustomerFaction(kind, customerFaction);
-            if (selectedKind == null)
-                return FailSpawnAttempt(attemptKey, "没有与顾客派系兼容的 PawnKind", respectFailureBackoff, out failReason);
-
-            if (!TryFindReachableShopEntryCell(shop, out IntVec3 shopTargetCell))
+            if (!shopTargetCell.IsValid)
                 return FailSpawnAttempt(attemptKey, "商店没有可用目标格", respectFailureBackoff, out failReason);
 
-            if (!TryFindCustomerEdgeSpawnCell(out IntVec3 spawnSpot))
-                return FailSpawnAttempt(attemptKey, "地图边缘没有可达入口", respectFailureBackoff, out failReason);
-            if (respectFailureBackoff && !TryConsumeReachabilityBudget())
-            {
-                failReason = "等待顾客可达性预算";
-                DeferArrivalForBudget();
+            if (!TrySpawnCustomerAtEdge(kind, attemptKey, shopTargetCell, PathEndMode.OnCell, respectFailureBackoff,
+                out Pawn pawn, out string pawnKey, out failReason, isCompanion))
                 return false;
-            }
-
-            PawnGenerationRequest request = CreateCustomerPawnGenerationRequest(selectedKind, customerFaction);
-            Pawn pawn = PawnGenerator.GeneratePawn(request);
-            if (pawn == null)
-                return FailSpawnAttempt(attemptKey, "PawnGenerator 未返回顾客", respectFailureBackoff, out failReason);
-
-            if (CustomerNeutralFactionUtility.IsProtectedFactionLeader(pawn))
-            {
-                DiscardGeneratedPawn(pawn);
-                return FailSpawnAttempt(attemptKey, "生成结果是受保护的派系领袖", respectFailureBackoff, out failReason);
-            }
-
-            if (!CustomerNeutralFactionUtility.ConvertPawnToCustomerFaction(pawn, customerFaction))
-            {
-                DiscardGeneratedPawn(pawn);
-                return FailSpawnAttempt(attemptKey, "无法设置顾客中立派系", respectFailureBackoff, out failReason);
-            }
-
-            GenSpawn.Spawn(pawn, spawnSpot, map);
-            CustomerNeedUtility.StabilizeCustomerNeeds(pawn);
 
             int fallbackBudget = kind.budgetRange.RandomInRange;
             LordJob_CustomerVisit lordJob = new LordJob_CustomerVisit(kind.sourceDef, shop.ID, shopTargetCell, fallbackBudget);
             lordJob.customerKindId = kind.kindId;
             CustomerRuntimeSettings settings = kind.BuildRuntimeSettings(map);
             lordJob.SetPawnSettings(pawn.thingIDNumber, settings);
-            //顾客 Pawn 和 Lord 都使用商店专用中立派系，避免敌对来源派系残留为红名或触发战斗 AI。
-            Lord newLord = LordMaker.MakeNewLord(customerFaction, lordJob, map, new List<Pawn> { pawn });
+            //绑定访问任务后，禁用门和客房权限才会按顾客身份生效。
+            Lord newLord = LordMaker.MakeNewLord(pawn.Faction, lordJob, map, new List<Pawn> { pawn });
             RegisterShopCustomer(pawn, lordJob);
             if (!CustomerSafetyUtility.CanCustomerReach(pawn, shopTargetCell, PathEndMode.OnCell, Danger.Deadly))
             {
+                string reason = $"{pawn.kindDef.defName}（{pawn.def.defName}）无法从 {pawn.Position} 通行至商店入口 {shopTargetCell}";
                 RejectSpawnedCustomerAtEdge(pawn, newLord);
-                return FailSpawnAttempt(attemptKey, "真实顾客门禁规则无法到达商店", respectFailureBackoff, out failReason);
+                return FailSpawnAttempt(pawnKey, reason, respectFailureBackoff, out failReason);
             }
-            spawnedCount = 1;
             spawnedPawn = pawn;
             ClearSpawnFailure(attemptKey);
+            ClearSpawnFailure(pawnKey);
             CustomerExpressionUtility.TryShowExpression(pawn, CustomerExpressionEvents.Arrival);
 
             if (showArrivalMessage)
@@ -673,55 +642,26 @@ namespace SimManagementLib.SimMapComp
             if (machine == null || kind == null || !VendingMachineUtility.IsUsableVendingMachine(machine))
                 return FailSpawnAttempt(attemptKey, "自动售货机不可用", respectFailureBackoff, out failReason);
 
-            Faction customerFaction = CustomerNeutralFactionUtility.GetOrCreateCustomerFaction();
-            if (customerFaction == null)
-                return FailSpawnAttempt(attemptKey, "缺少顾客中立派系", respectFailureBackoff, out failReason);
-
-            PawnKindDef selectedKind = SelectPawnKindForCustomerFaction(kind, customerFaction);
-            if (selectedKind == null)
-                return FailSpawnAttempt(attemptKey, "没有与顾客派系兼容的 PawnKind", respectFailureBackoff, out failReason);
-
-            if (!TryFindCustomerEdgeSpawnCell(out IntVec3 spawnSpot))
-                return FailSpawnAttempt(attemptKey, "地图边缘没有可达入口", respectFailureBackoff, out failReason);
-            if (respectFailureBackoff && !TryConsumeReachabilityBudget())
-            {
-                failReason = "等待顾客可达性预算";
-                DeferArrivalForBudget();
+            if (!TrySpawnCustomerAtEdge(kind, attemptKey, machine, PathEndMode.Touch, respectFailureBackoff,
+                out Pawn pawn, out string pawnKey, out failReason))
                 return false;
-            }
 
-            Pawn pawn = PawnGenerator.GeneratePawn(CreateCustomerPawnGenerationRequest(selectedKind, customerFaction));
-            if (pawn == null)
-                return FailSpawnAttempt(attemptKey, "PawnGenerator 未返回顾客", respectFailureBackoff, out failReason);
-
-            if (CustomerNeutralFactionUtility.IsProtectedFactionLeader(pawn))
-            {
-                DiscardGeneratedPawn(pawn);
-                return FailSpawnAttempt(attemptKey, "生成结果是受保护的派系领袖", respectFailureBackoff, out failReason);
-            }
-
-            if (!CustomerNeutralFactionUtility.ConvertPawnToCustomerFaction(pawn, customerFaction))
-            {
-                DiscardGeneratedPawn(pawn);
-                return FailSpawnAttempt(attemptKey, "无法设置顾客中立派系", respectFailureBackoff, out failReason);
-            }
-
-            GenSpawn.Spawn(pawn, spawnSpot, map);
-            CustomerNeedUtility.StabilizeCustomerNeeds(pawn);
             int fallbackBudget = kind.budgetRange.RandomInRange;
             LordJob_VendingMachineVisit lordJob = new LordJob_VendingMachineVisit(kind.sourceDef, machine, fallbackBudget);
             lordJob.customerKindId = kind.kindId;
             lordJob.SetPawnSettings(pawn.thingIDNumber, kind.BuildRuntimeSettings(map));
-            Lord newLord = LordMaker.MakeNewLord(customerFaction, lordJob, map, new List<Pawn> { pawn });
+            Lord newLord = LordMaker.MakeNewLord(pawn.Faction, lordJob, map, new List<Pawn> { pawn });
             RegisterVendingCustomer(pawn, lordJob);
             if (!CustomerSafetyUtility.CanCustomerReach(pawn, machine, PathEndMode.Touch, Danger.Deadly))
             {
+                string reason = $"{pawn.kindDef.defName}（{pawn.def.defName}）无法从 {pawn.Position} 通行至自动售货机 {machine.Position}";
                 RejectSpawnedCustomerAtEdge(pawn, newLord);
-                return FailSpawnAttempt(attemptKey, "真实顾客门禁规则无法到达自动售货机", respectFailureBackoff, out failReason);
+                return FailSpawnAttempt(pawnKey, reason, respectFailureBackoff, out failReason);
             }
             spawnedCount = 1;
             spawnedPawn = pawn;
             ClearSpawnFailure(attemptKey);
+            ClearSpawnFailure(pawnKey);
             CustomerExpressionUtility.TryShowExpression(pawn, CustomerExpressionEvents.Arrival);
             SimShopEvents.NotifyCustomerArrived(pawn);
 
@@ -737,7 +677,71 @@ namespace SimManagementLib.SimMapComp
             return true;
         }
 
-        //创建临时顾客生成请求，职责是使用最终中立派系并关闭关系、头衔、武器和随身食物生成。
+        //每次只生成一个候选，个别人物类型生成失败时，同客群的其他人仍可在下一轮到访。
+        private bool TrySpawnCustomerAtEdge(RuntimeCustomerKind kind, string attemptKey, LocalTargetInfo target,
+            PathEndMode endMode, bool respectFailureBackoff, out Pawn pawn, out string pawnKey, out string failReason,
+            bool isCompanion = false)
+        {
+            pawn = null;
+            pawnKey = null;
+            Faction faction = CustomerNeutralFactionUtility.GetOrCreateCustomerFaction();
+            if (faction == null)
+                return FailSpawnAttempt(attemptKey, "缺少顾客中立派系", respectFailureBackoff, out failReason);
+
+            List<PawnKindDef> candidates = kind.pawnKindDefs
+                .Where(candidate => candidate?.race?.race != null && candidate.race.race.Humanlike == faction.def.humanlikeFaction)
+                .ToList();
+            if (candidates.Count == 0)
+                return FailSpawnAttempt(attemptKey, "没有与顾客派系兼容的 PawnKind", respectFailureBackoff, out failReason);
+
+            if (respectFailureBackoff && spawnRetryTicks.Count > 0)
+                candidates.RemoveAll(candidate => !CanStartSpawnAttempt(attemptKey + ":" + candidate.defName, true, out _));
+            if (candidates.Count == 0)
+            {
+                failReason = "该客群的所有人物类型均在等待失败重试";
+                return false;
+            }
+            //同行者共用本轮的寻路预算，但仍须排除暂时无法生成的候选。
+            if (respectFailureBackoff && !isCompanion && !TryConsumeReachabilityBudget())
+            {
+                failReason = "等待顾客可达性预算";
+                DeferArrivalForBudget();
+                return false;
+            }
+
+            if (!TryFindCustomerEdgeSpawnCell(target, endMode, out IntVec3 spawnSpot))
+                return FailSpawnAttempt(attemptKey, $"地图边缘与目标 {target.Cell} 不连通", respectFailureBackoff, out failReason);
+
+            PawnKindDef selected = candidates.RandomElement();
+            pawnKey = attemptKey + ":" + selected.defName;
+            PawnGenerationRequest request = CreateCustomerPawnGenerationRequest(selected, faction);
+            try
+            {
+                pawn = PawnGenerator.GeneratePawn(request);
+            }
+            catch (System.Exception exception)
+            {
+                string reason = $"生成顾客 {selected.defName}（{selected.race.defName}）失败：{exception.Message}";
+                Log.Error($"[SimShop] {pawnKey} {reason}\n{exception}");
+                return FailSpawnAttempt(pawnKey, reason, respectFailureBackoff, out failReason);
+            }
+            if (pawn == null)
+                return FailSpawnAttempt(pawnKey, $"PawnGenerator 未返回顾客 {selected.defName}", respectFailureBackoff, out failReason);
+
+            if (!CustomerNeutralFactionUtility.ConvertPawnToCustomerFaction(pawn, faction))
+            {
+                string reason = $"无法将 {pawn.kindDef.defName} 转入顾客派系";
+                DiscardGeneratedPawn(pawn);
+                return FailSpawnAttempt(pawnKey, reason, respectFailureBackoff, out failReason);
+            }
+
+            GenSpawn.Spawn(pawn, spawnSpot, map);
+            CustomerNeedUtility.StabilizeCustomerNeeds(pawn);
+            failReason = "";
+            return true;
+        }
+
+        //使用顾客中立派系创建临时人物，不生成亲属、头衔和随身补给。
         private PawnGenerationRequest CreateCustomerPawnGenerationRequest(PawnKindDef selectedKind, Faction customerFaction)
         {
             return new PawnGenerationRequest(
@@ -753,36 +757,23 @@ namespace SimManagementLib.SimMapComp
                 dontGiveWeapon: true);
         }
 
-        //查找顾客可用的地图边缘生成点，职责是只做区域级粗筛并把真实寻路交给 Pawn 路径器。
-        private bool TryFindCustomerEdgeSpawnCell(out IntVec3 spawnSpot)
+        //先排除与目标隔绝的边缘区域，顾客生成后再按本人权限检查门禁。
+        private bool TryFindCustomerEdgeSpawnCell(LocalTargetInfo target, PathEndMode endMode, out IntVec3 spawnSpot)
         {
-            spawnSpot = IntVec3.Invalid;
-            if (map == null)
+            HashSet<District> disconnected = null;
+            return CellFinder.TryFindRandomEdgeCellWith(Connected, map, CellFinder.EdgeRoadChance_Neutral, out spawnSpot);
+
+            //边缘选点可能遍历整圈地图，同一片隔绝区域只查一次连通性。
+            bool Connected(IntVec3 cell)
+            {
+                if (!cell.Standable(map) || cell.Fogged(map)) return false;
+                District district = cell.GetDistrict(map);
+                if (district == null || disconnected?.Contains(district) == true) return false;
+                if (map.reachability.CanReach(cell, target, endMode, TraverseMode.PassDoors, Danger.Deadly))
+                    return true;
+                (disconnected ??= new HashSet<District>()).Add(district);
                 return false;
-
-            return CellFinder.TryFindRandomEdgeCellWith(IsUsableCustomerEdgeCell, map, CellFinder.EdgeRoadChance_Neutral, out spawnSpot);
-        }
-
-        //判断地图边缘格是否值得执行完整寻路，职责是用常数时间条件过滤雾区和不可站立格。
-        private bool IsUsableCustomerEdgeCell(IntVec3 cell)
-        {
-            return cell.IsValid
-                && cell.InBounds(map)
-                && cell.Standable(map)
-                && !cell.Fogged(map);
-        }
-
-        //选择顾客 PawnKind，职责是只保留与最终顾客派系人类属性一致的种类。
-        private static PawnKindDef SelectPawnKindForCustomerFaction(RuntimeCustomerKind kind, Faction customerFaction)
-        {
-            if (kind == null || kind.pawnKindDefs.NullOrEmpty() || customerFaction?.def == null)
-                return null;
-
-            List<PawnKindDef> candidates = kind.pawnKindDefs
-                .Where(pawnKind => pawnKind?.race?.race != null
-                    && pawnKind.race.race.Humanlike == customerFaction.def.humanlikeFaction)
-                .ToList();
-            return candidates.NullOrEmpty() ? null : candidates.RandomElement();
+            }
         }
 
         //生成顾客失败键，职责是按目标和顾客类型隔离退避状态。

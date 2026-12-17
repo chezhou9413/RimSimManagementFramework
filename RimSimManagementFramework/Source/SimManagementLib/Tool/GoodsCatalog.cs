@@ -12,9 +12,25 @@ namespace SimManagementLib.Tool
     public static class GoodsCatalog
     {
         private static IReadOnlyList<RuntimeGoodsItem> EmptyItems { get; } = new List<RuntimeGoodsItem>();
+        private static IReadOnlyCollection<RuntimeGoodsCategory> preview;
+        private static LoadedLanguage previewLanguage;
 
         public static GameComponent_GoodsCatalog Manager => Current.Game?.GetComponent<GameComponent_GoodsCatalog>();
-        public static IReadOnlyCollection<RuntimeGoodsCategory> Categories => Manager?.Categories ?? BuildPreviewCategories();
+        public static IReadOnlyCollection<RuntimeGoodsCategory> Categories => Manager?.Categories ?? GetPreview();
+
+        //主菜单下多个设置页共享只读预览，避免在每条顾客偏好上重建目录。
+        private static IReadOnlyCollection<RuntimeGoodsCategory> GetPreview()
+        {
+            if (preview == null || previewLanguage != LanguageDatabase.activeLanguage)
+            {
+                preview = BuildPreviewCategories();
+                previewLanguage = LanguageDatabase.activeLanguage;
+            }
+            return preview;
+        }
+
+        //注册表更新后在下次访问时重新构建预览。
+        internal static void InvalidatePreview() => preview = null;
 
         //确保运行时商品目录已初始化。
         public static void EnsureInitialized()
@@ -67,6 +83,7 @@ namespace SimManagementLib.Tool
         //通知商品目录变化，职责是重建目录并分片失效补货配置与所有地图吸引力快照。
         public static void NotifyCatalogChanged()
         {
+            InvalidatePreview();
             Manager?.RebuildFromDefs();
             if (Find.Maps == null) return;
             for (int i = 0; i < Find.Maps.Count; i++)
@@ -80,8 +97,14 @@ namespace SimManagementLib.Tool
         public static IReadOnlyCollection<RuntimeGoodsCategory> BuildPreviewCategories()
         {
             Dictionary<string, RuntimeGoodsCategory> categories = new Dictionary<string, RuntimeGoodsCategory>();
-            Dictionary<string, RuntimeGoodsItem> items = new Dictionary<string, RuntimeGoodsItem>();
+            BuildCatalog(categories, new Dictionary<string, RuntimeGoodsItem>(), CustomGoodsDatabase.Load());
+            return categories.Values;
+        }
 
+        //先完整载入所有模组的 XML，再合并玩家关联，自动注册不能跨分类抢占 XML 商品。
+        internal static void BuildCatalog(Dictionary<string, RuntimeGoodsCategory> categories,
+            Dictionary<string, RuntimeGoodsItem> items, CustomGoodsDatabaseData customData)
+        {
             foreach (GoodsDef goodsDef in DefDatabase<GoodsDef>.AllDefsListForReading.Where(def => def != null))
             {
                 RuntimeGoodsCategory category = GetOrCreateCategory(categories, goodsDef.defName, goodsDef.label, goodsDef);
@@ -99,7 +122,7 @@ namespace SimManagementLib.Tool
                 }
             }
 
-            CustomGoodsDatabaseData customData = CustomGoodsDatabase.Load();
+            HashSet<string> xmlNames = new HashSet<string>(items.Keys);
             if (customData?.categories != null)
             {
                 for (int i = 0; i < customData.categories.Count; i++)
@@ -124,20 +147,22 @@ namespace SimManagementLib.Tool
 
                     for (int itemIndex = 0; itemIndex < record.itemDefNames.Count; itemIndex++)
                     {
-                        ThingDef thingDef = DefDatabase<ThingDef>.GetNamedSilentFail(record.itemDefNames[itemIndex]);
+                        string name = record.itemDefNames[itemIndex];
+                        bool adaptive = record.adaptiveItemDefNames.Contains(name);
+                        if (adaptive && xmlNames.Contains(name)) continue;
+                        ThingDef thingDef = DefDatabase<ThingDef>.GetNamedSilentFail(name);
                         if (!CustomGoodsDatabase.IsValidCandidateThing(thingDef))
                             continue;
 
-                        category.TryAdd(GetOrCreateItem(items, thingDef), true);
+                        category.TryAdd(GetOrCreateItem(items, thingDef), true, adaptive);
                     }
                 }
             }
 
-            return categories.Values.ToList();
         }
 
         //取得或创建预览分类，职责是合并 Def 和玩家自定义分类。
-        private static RuntimeGoodsCategory GetOrCreateCategory(
+        internal static RuntimeGoodsCategory GetOrCreateCategory(
             IDictionary<string, RuntimeGoodsCategory> categories,
             string categoryId,
             string label,
@@ -165,7 +190,7 @@ namespace SimManagementLib.Tool
         }
 
         //取得或创建预览商品项，职责是复用相同 ThingDef 的运行时对象。
-        private static RuntimeGoodsItem GetOrCreateItem(IDictionary<string, RuntimeGoodsItem> items, ThingDef thingDef)
+        internal static RuntimeGoodsItem GetOrCreateItem(IDictionary<string, RuntimeGoodsItem> items, ThingDef thingDef)
         {
             if (!items.TryGetValue(thingDef.defName, out RuntimeGoodsItem item))
             {

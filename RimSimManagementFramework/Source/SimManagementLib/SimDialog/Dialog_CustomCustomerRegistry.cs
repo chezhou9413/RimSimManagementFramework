@@ -44,6 +44,7 @@ namespace SimManagementLib.SimDialog
         private string selectedLabelBuffer = string.Empty;
         private string pawnKindSearch = string.Empty;
         private string preferenceThingSearch = string.Empty;
+        private List<ThingDef> preferenceMatches;
         private string profileLabelBuffer = string.Empty;
 
         private Vector2 kindScroll;
@@ -835,8 +836,10 @@ namespace SimManagementLib.SimDialog
             Rect listRect = new Rect(rect.x + 8f, rect.y + 32f, rect.width - 16f, Mathf.Max(24f, rect.height - 40f));
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, listRect.width - ScrollbarWidth), Mathf.Max(listRect.height, allGoodsCategories.Count * 28f));
             Widgets.BeginScrollView(listRect, ref targetGoodsScroll, viewRect);
-            float y = 0f;
-            for (int i = 0; i < allGoodsCategories.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(targetGoodsScroll.y / 28f));
+            int end = Mathf.Min(allGoodsCategories.Count, Mathf.CeilToInt((targetGoodsScroll.y + listRect.height) / 28f));
+            float y = first * 28f;
+            for (int i = first; i < end; i++)
             {
                 RuntimeGoodsCategory category = allGoodsCategories[i];
                 bool value = selectedIds.Contains(category.categoryId);
@@ -903,11 +906,12 @@ namespace SimManagementLib.SimDialog
             Rect listRect = new Rect(rect.x + 8f, rect.y + 32f, rect.width - 16f, Mathf.Max(32f, rect.height - 40f));
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, listRect.width - ScrollbarWidth), Mathf.Max(listRect.height, record.itemPreferences.Count * 48f));
             Widgets.BeginScrollView(listRect, ref preferenceListScroll, viewRect);
-            float y = 0f;
-            for (int i = 0; i < record.itemPreferences.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(preferenceListScroll.y / 48f));
+            int end = Mathf.Min(record.itemPreferences.Count, Mathf.CeilToInt((preferenceListScroll.y + listRect.height) / 48f));
+            for (int i = first; i < end; i++)
             {
                 CustomCustomerPreferenceRecord pref = record.itemPreferences[i];
-                Rect row = new Rect(0f, y, viewRect.width, 42f);
+                Rect row = new Rect(0f, i * 48f, viewRect.width, 42f);
                 Widgets.DrawBoxSolid(row, new Color(1f, 1f, 1f, 0.03f));
                 GUI.color = Color.white;
                 Widgets.Label(new Rect(row.x + 8f, row.y + 5f, row.width - 212f, Text.LineHeightOf(GameFont.Tiny) + 2f), FormatPreference(pref).Truncate(row.width - 212f));
@@ -919,7 +923,6 @@ namespace SimManagementLib.SimDialog
                     Widgets.EndScrollView();
                     return;
                 }
-                y += 46f;
             }
             Widgets.EndScrollView();
             GUI.color = Color.white;
@@ -938,8 +941,10 @@ namespace SimManagementLib.SimDialog
             Rect listRect = new Rect(rect.x + 8f, rect.y + 32f, rect.width - 16f, Mathf.Max(32f, rect.height - 40f));
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, listRect.width - ScrollbarWidth), Mathf.Max(listRect.height, allGoodsCategories.Count * 32f));
             Widgets.BeginScrollView(listRect, ref preferenceCategoryScroll, viewRect);
-            float y = 0f;
-            for (int i = 0; i < allGoodsCategories.Count; i++)
+            int first = Mathf.Max(0, Mathf.FloorToInt(preferenceCategoryScroll.y / 32f));
+            int end = Mathf.Min(allGoodsCategories.Count, Mathf.CeilToInt((preferenceCategoryScroll.y + listRect.height) / 32f));
+            float y = first * 32f;
+            for (int i = first; i < end; i++)
             {
                 RuntimeGoodsCategory category = allGoodsCategories[i];
                 CustomCustomerPreferenceRecord existing = record.itemPreferences.FirstOrDefault(pref =>
@@ -974,23 +979,34 @@ namespace SimManagementLib.SimDialog
             GUI.color = Color.white;
         }
 
-        /// <summary>
-        /// 绘制用于添加偏好物品的可搜索 ThingDef 浏览器。
-        /// </summary>
+        //缓存偏好物品的搜索结果，翻页时直接按索引取可见商品。
         private void DrawPreferenceThingBrowser(Rect rect, CustomCustomerKindRecord record)
         {
             Widgets.DrawBoxSolid(rect, new Color(1f, 1f, 1f, 0.025f));
             SimUiStyle.DrawBorder(rect, new Color(1f, 1f, 1f, 0.06f));
-            preferenceThingSearch = Widgets.TextField(new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, 28f), preferenceThingSearch);
-            List<ThingDef> filtered = allPreferenceThings.Where(def => MatchesSearch(def.defName, def.LabelCap.RawText, preferenceThingSearch)).ToList();
-            DrawPager(new Rect(rect.x + 10f, rect.y + 42f, rect.width - 20f, 28f), filtered.Count, ref preferencePageIndex);
-            List<ThingDef> page = filtered.Skip(preferencePageIndex * BrowserPageSize).Take(BrowserPageSize).ToList();
-            Rect listRect = new Rect(rect.x + 10f, rect.y + 74f, rect.width - 20f, rect.height - 84f);
-            Rect viewRect = new Rect(0f, 0f, listRect.width - ScrollbarWidth, Mathf.Max(listRect.height, page.Count * 34f));
-            Widgets.BeginScrollView(listRect, ref preferenceBrowserScroll, viewRect);
-            for (int i = 0; i < page.Count; i++)
+            string next = Widgets.TextField(new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, 28f), preferenceThingSearch);
+            if (preferenceMatches == null || next != preferenceThingSearch)
             {
-                ThingDef def = page[i];
+                preferenceThingSearch = next;
+                string key = next.Trim();
+                preferenceMatches = key.Length == 0 ? allPreferenceThings
+                    : allPreferenceThings.Where(def => CustomGoodsDatabase.MatchesSearch(def, key)).ToList();
+                preferencePageIndex = 0;
+                preferenceBrowserScroll = Vector2.zero;
+            }
+            int previousPage = preferencePageIndex;
+            DrawPager(new Rect(rect.x + 10f, rect.y + 42f, rect.width - 20f, 28f), preferenceMatches.Count, ref preferencePageIndex);
+            if (previousPage != preferencePageIndex) preferenceBrowserScroll = Vector2.zero;
+            int offset = preferencePageIndex * BrowserPageSize;
+            int count = Mathf.Min(BrowserPageSize, preferenceMatches.Count - offset);
+            Rect listRect = new Rect(rect.x + 10f, rect.y + 74f, rect.width - 20f, rect.height - 84f);
+            Rect viewRect = new Rect(0f, 0f, listRect.width - ScrollbarWidth, Mathf.Max(listRect.height, count * 34f));
+            Widgets.BeginScrollView(listRect, ref preferenceBrowserScroll, viewRect);
+            int first = Mathf.Max(0, Mathf.FloorToInt(preferenceBrowserScroll.y / 34f));
+            int end = Mathf.Min(count, Mathf.CeilToInt((preferenceBrowserScroll.y + listRect.height) / 34f));
+            for (int i = first; i < end; i++)
+            {
+                ThingDef def = preferenceMatches[offset + i];
                 Rect row = new Rect(0f, i * 34f, viewRect.width, 30f);
                 bool exists = record.itemPreferences.Any(pref => pref.preferredThingDefName == def.defName);
                 DrawAppendRow(row, def.LabelCap.RawText, def.modContentPack?.Name ?? "", exists, () =>
@@ -1056,6 +1072,7 @@ namespace SimManagementLib.SimDialog
             draftData = CustomCustomerDatabase.Load();
             allPawnKinds = CustomCustomerDatabase.GetAllCandidatePawnKinds();
             allPreferenceThings = CustomCustomerDatabase.GetAllCandidatePreferenceThings();
+            preferenceMatches = null;
             allWeatherDefs = CustomCustomerDatabase.GetAllWeatherDefs();
             RebuildPreviewFromDraft();
             EnsureValidSelection();

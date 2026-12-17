@@ -36,8 +36,8 @@ namespace SimManagementLib.SimMapComp
                 }
                 for (int i = 0; i < count; i++)
                 {
-                    if (!TrySpawnSingleCustomer(shop, kind, showArrivalMessage && i == count - 1,
-                        respectFailureBackoff && i == 0, out _, out failReason, out Pawn pawn)) return false;
+                    if (!TrySpawnSingleCustomer(context, kind, showArrivalMessage && i == count - 1,
+                        respectFailureBackoff, isCompanion: i > 0, out failReason, out Pawn pawn)) return false;
                     pawns.Add(pawn);
                 }
                 reservation?.owner.CompleteArrival(shop, kind, reservation, pawns);
